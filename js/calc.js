@@ -265,6 +265,50 @@
     return { share, years, rate, mMax, options: list, best: best ? best.i : -1, ranges, valueAt: at };
   }
 
+  /* ----- Check stub review -----
+     Reviews one line of a royalty check stub (one well, one product, one month):
+     does the stub's decimal match the owner's interest, do volume × price ×
+     decimal give the stub's gross, are taxes at Oklahoma's rate, how much do
+     deductions take (and does the lease allow them), and does the net add up.
+     A missing field skips only the checks that need it. Returns numbers and a
+     status per check; the page writes the sentences. */
+  const OK_SMALL_ASSESSMENTS = 0.095 + 0.1;   // petroleum excise tax + the voluntary OERB assessment, % of gross
+  function checkStub(st, opts = {}) {
+    const has = v => typeof v === 'number' && isFinite(v);
+    const pos = v => has(v) && v > 0;
+    const { volume, price, decimal, gross, taxes, deductions, net } = st;
+    const checks = [];
+    const exp = opts.expectedDecimal;
+    if (pos(decimal) && pos(exp)) {
+      const rel = decimal / exp - 1;
+      checks.push({ id: 'decimal', status: Math.abs(rel) <= 0.005 ? 'good' : 'warn', decimal, expected: exp, rel,
+        impact: pos(gross) ? gross * (exp / decimal - 1) : null });          // > 0: paid less than the interest earns
+    }
+    if (pos(volume) && pos(price) && pos(gross)) {
+      const full = pos(decimal) ? volume * price * decimal : null, owner = volume * price;
+      const fullOk = full != null && Math.abs(full / gross - 1) <= 0.01;
+      const ownerOk = !fullOk && Math.abs(owner / gross - 1) <= 0.01;
+      const computed = fullOk ? full : ownerOk ? owner : (full ?? owner);
+      checks.push({ id: 'math', status: fullOk || ownerOk ? 'good' : 'warn', computed, gross,
+        ownerVolume: ownerOk, usedDecimal: full != null && computed === full, diff: gross - computed });
+    }
+    if (pos(gross) && has(taxes) && taxes >= 0) {
+      const rate = taxes / gross * 100, base = opts.newWell ? 5 : 7;
+      const status = rate > base + OK_SMALL_ASSESSMENTS + 0.15 ? 'warn' : rate < base - 0.25 ? 'info' : 'good';
+      checks.push({ id: 'taxes', status, rate, base, high: base + OK_SMALL_ASSESSMENTS, taxes });
+    }
+    if (pos(gross) && has(deductions) && deductions >= 0) {
+      const pct = deductions / gross * 100;
+      checks.push({ id: 'deductions', status: deductions === 0 ? 'good' : opts.costFree ? 'warn' : 'info', pct, deductions,
+        yearly: deductions * 12, costFree: !!opts.costFree });
+    }
+    if (pos(gross) && has(net) && has(taxes) && has(deductions)) {
+      const expected = gross - taxes - deductions, diff = net - expected;
+      checks.push({ id: 'net', status: Math.abs(diff) <= 1 ? 'good' : 'warn', expected, net, diff });
+    }
+    return { checks, warnings: checks.filter(c => c.status === 'warn').length };
+  }
+
   /* ----- Sell or hold -----
      What a buyer can pay is the present value of what the minerals will produce,
      at the buyer's own discount rate, split into:
@@ -372,7 +416,7 @@
     DAYS_PER_YEAR, OK_LATE_RATE, OK_TIER_MONTHS, SENS_ROWS, SENS_COLS,
     declineParams, hypCum, declineFactorAt, declineCumAt,
     okTiered, effectivePrice, royaltyDecimal, ppdFactor, cohorts,
-    project, run, sensitivity, bonusComparison, impliedDecimal, sellOrHold, holdVsSell, poolingElection, VALUE_YEARS,
+    project, run, sensitivity, bonusComparison, impliedDecimal, sellOrHold, holdVsSell, poolingElection, checkStub, VALUE_YEARS,
     annualDeclineFromIP, annualDeclineFromHistory,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

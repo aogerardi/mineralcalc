@@ -108,6 +108,7 @@ function update() {
   set('mrb-monthly', fmt(r.monthlyNetRoyalty));
   announceResults(r);
   if ($('cvBody').classList.contains('open')) runCheckVerifier();
+  syncStubExpected();
   saveScenario();
 }
 
@@ -1884,6 +1885,118 @@ function runCheckVerifier() {
     <div style="font-size:0.7rem;color:#8FB39E;font-family:'Inter',sans-serif;line-height:1.6;margin-top:8px;font-style:italic;">${assumptions}</div>`;
 }
 
+/* ===== CHECK STUB =====
+   One line of a royalty check stub, reviewed with MCCalc.checkStub. The page
+   writes the sentences and, when something looks wrong, a short list of
+   questions the owner can send the operator. */
+const STUB_FIELDS = ['stubVolume', 'stubPrice', 'stubDecimal', 'stubGross', 'stubTaxes', 'stubDeductions', 'stubNet'];
+let stubExpectedTouched = false;
+const pct1 = v => (Math.abs(v) < 10 ? v.toFixed(2) : v.toFixed(1)).replace(/\.?0+$/, '') + '%';
+const money2 = v => (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function syncStubExpected() {
+  const el = $('stubExpected');
+  if (!el) return;
+  const rd = S.grossAcres > 0 ? (S.nma / S.grossAcres) * S.royaltyRate : 0;
+  if (!stubExpectedTouched) el.value = rd > 0 ? +rd.toFixed(8) : '';
+  set('stubExpectedHint', rd > 0 ? `From the calculator: ${S.nma} ÷ ${S.grossAcres} × ${getRoyaltyLabel()} = ${fmtD(rd, 8).replace(/0+$/, '')}` : '');
+}
+function openStubChecker() {
+  showView('analyzer');
+  setTimeout(() => { const el = $('stub'); if (el) el.scrollIntoView({ behavior: SCROLL_B, block: 'start' }); }, 60);
+}
+function fillStubExample() {
+  const v = { stubVolume: 45000, stubPrice: 2.85, stubDecimal: 0.01953125 };
+  v.stubGross = +(v.stubVolume * v.stubPrice * v.stubDecimal).toFixed(2);
+  v.stubTaxes = +(v.stubGross * 0.07195).toFixed(2);
+  v.stubDeductions = +(v.stubGross * 0.14).toFixed(2);
+  v.stubNet = +(v.stubGross - v.stubTaxes - v.stubDeductions).toFixed(2);
+  Object.entries(v).forEach(([k, val]) => { $(k).value = val; });
+  $('stubProduct').value = 'gas'; $('stubNewWell').checked = false;
+  stubExpectedTouched = false; syncStubExpected();
+  updateStub();
+}
+function updateStub() {
+  if (!$('stubChecks')) return;
+  const val = id => { const raw = $(id).value; return raw === '' ? null : parseFloat(raw); };
+  const st = { volume: val('stubVolume'), price: val('stubPrice'), decimal: val('stubDecimal'), gross: val('stubGross'),
+               taxes: val('stubTaxes'), deductions: val('stubDeductions'), net: val('stubNet') };
+  const product = $('stubProduct').value, unit = product === 'gas' ? 'MCF' : 'BBL';
+  const r = MCCalc.checkStub(st, { expectedDecimal: val('stubExpected'), newWell: $('stubNewWell').checked, costFree: $('stubCostFree').checked });
+  if (!r.checks.length) {
+    $('stubSummary').textContent = 'Enter what your stub shows to check it. Each check needs only the fields it uses.';
+    $('stubChecks').innerHTML = ''; $('stubLetterWrap').hidden = true;
+    return;
+  }
+  const items = [], asks = [];
+  const fmtDec = d => (+d.toFixed(8)).toString();
+  r.checks.forEach(c => {
+    let title, body;
+    if (c.id === 'decimal') {
+      if (c.status === 'good') { title = 'Your decimal matches your interest'; body = `${fmtDec(c.decimal)} on the stub; ${fmtDec(c.expected)} from your interest.`; }
+      else {
+        const lower = c.rel < 0;
+        title = `The stub pays a ${lower ? 'smaller' : 'larger'} decimal than your interest`;
+        body = `${fmtDec(c.decimal)} on the stub instead of ${fmtDec(c.expected)}, ${pct1(Math.abs(c.rel) * 100)} ${lower ? 'less' : 'more'}.` +
+          (lower && c.impact > 0 ? ` On this line that's ${money2(c.impact)} less this month.` : '') +
+          ' Common causes: a different unit size, a different royalty rate, or acreage missing from the division order. Compare it with your division order.';
+        asks.push(`The decimal paid is ${fmtDec(c.decimal)}, but my interest works out to ${fmtDec(c.expected)}. Please send the calculation behind my decimal and the division order it comes from.`);
+      }
+    } else if (c.id === 'math') {
+      if (c.status === 'good') { title = 'The gross value adds up'; body = c.ownerVolume
+        ? `Volume × price = ${money2(c.computed)}, matching the gross: the volume on your stub is already your share.`
+        : `Volume × price × decimal = ${money2(c.computed)}, matching the stub's ${money2(c.gross)}.`; }
+      else {
+        title = "The gross value doesn't multiply out";
+        body = `Volume × price${c.usedDecimal ? ' × decimal' : ''} = ${money2(c.computed)}, but the stub's gross is ${money2(c.gross)}, ${money2(Math.abs(c.diff))} ${c.diff < 0 ? 'less' : 'more'}. The price may have been adjusted, or the volume is in different units.`;
+        asks.push(`Volume × price${c.usedDecimal ? ' × decimal' : ''} on my stub comes to ${money2(c.computed)}, but the gross shown is ${money2(c.gross)}. Please explain how the gross value was calculated.`);
+      }
+    } else if (c.id === 'taxes') {
+      if (c.status === 'good') { title = "Taxes are at Oklahoma's rate"; body = `${pct1(c.rate)} of gross: Oklahoma's ${c.base}% gross production tax plus small excise and assessment charges (about 0.2%). About 0.1% is the voluntary OERB assessment, which royalty owners can ask to have refunded each January 1 to March 31 for the prior year.`; }
+      else if (c.status === 'warn') {
+        title = 'Taxes are higher than Oklahoma\'s rate';
+        body = `${pct1(c.rate)} of gross, more than Oklahoma's ${c.base}% plus about 0.2% in small assessments.` +
+          ($('stubNewWell').checked ? ' A well in its first 36 months should be taxed at 5%.' : '');
+        asks.push(`Taxes withheld are ${pct1(c.rate)} of my gross value. Please itemize the taxes withheld and the rate applied${$('stubNewWell').checked ? ', since the well is within its first 36 months of production' : ''}.`);
+      } else { title = 'Taxes are lower than usual'; body = `${pct1(c.rate)} of gross, below Oklahoma's ${c.base}%. That can be right: some wells qualify for a reduced rate, and some stubs list taxes in another column. Worth confirming.`; }
+    } else if (c.id === 'deductions') {
+      if (c.status === 'good') { title = 'No deductions'; body = 'Nothing was taken out for gathering, compression, processing or transportation on this line.'; }
+      else if (c.status === 'warn') {
+        title = 'Deductions despite a cost-free royalty';
+        body = `Your lease says royalty is free of post-production costs, but this line deducts ${pct1(c.pct)}: ${money2(c.deductions)} this month, about ${money2(c.yearly)} a year at this rate.`;
+        asks.push(`My lease provides that royalty is free of post-production costs, but ${money2(c.deductions)} (${pct1(c.pct)} of gross) was deducted. Please itemize these deductions and explain why they were charged to my royalty.`);
+      } else {
+        title = `Deductions take ${pct1(c.pct)} of your gross`;
+        body = `${money2(c.deductions)} this month, about ${money2(c.yearly)} a year at this rate. In Oklahoma the operator bears the cost of making ${product === 'gas' ? 'gas' : 'production'} marketable; under Mittelstaedt v. Santa Fe Minerals (1998) it can charge royalty owners for other post-production costs only if it shows they added value to an already marketable product, were reasonable, and raised royalty revenue in proportion. Your lease's wording matters too. It's fair to ask for an itemized list.`;
+      }
+    } else if (c.id === 'net') {
+      if (c.status === 'good') { title = 'The net adds up'; body = `Gross − taxes − deductions = ${money2(c.expected)}, matching what you were paid.`; }
+      else {
+        title = "The net doesn't match";
+        body = `Gross − taxes − deductions = ${money2(c.expected)}, but the stub pays ${money2(c.net)}: ${money2(Math.abs(c.diff))} ${c.diff < 0 ? 'less' : 'more'}. Another deduction may be listed elsewhere on the stub.`;
+        asks.push(`My gross value less the taxes and deductions shown comes to ${money2(c.expected)}, but I was paid ${money2(c.net)}. Please explain the difference of ${money2(Math.abs(c.diff))}.`);
+      }
+    }
+    const tag = { good: 'Looks right', warn: 'Ask about this', info: 'Worth knowing' }[c.status];
+    items.push(`<li class="stub-check stub-${c.status}"><span class="stub-tag">${tag}</span><b>${title}</b><span>${body}</span></li>`);
+  });
+  const passed = r.checks.filter(c => c.status === 'good').length;
+  $('stubSummary').innerHTML = r.warnings
+    ? `<b>${r.warnings} thing${r.warnings === 1 ? '' : 's'} to raise with the operator.</b> ${passed} of ${r.checks.length} checks look right.`
+    : `<b>This line adds up.</b> ${passed} of ${r.checks.length} checks look right${r.checks.length > passed ? ', and the rest are worth knowing' : ''}.`;
+  $('stubChecks').innerHTML = items.join('');
+  $('stubLetterWrap').hidden = !asks.length;
+  $('stubLetter').textContent = asks.length ? [
+    'Owner number: ____    Well: ____    Production month: ____', '',
+    'Please explain the following items on my royalty check stub:',
+    ...asks.map((a, i) => `${i + 1}. ${a}`), '', 'Thank you,', '____'].join('\n') : '';
+}
+function copyStubLetter(btn) {
+  const t = $('stubLetter').textContent;
+  const done = () => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy'; }, 1600); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => {});
+}
+
 /* ===== GLOSSARY DEEP-LINK ===== */
 // Respect OS-level reduced-motion for JS-driven scrolling (CSS scroll-behavior
 // doesn't govern scrollIntoView/scrollTo calls with explicit behavior)
@@ -2489,6 +2602,14 @@ function runLeaseAnalysis(rawText, sourceName, opts = {}) {
 
   renderLeaseTerms(terms);
   renderLeaseFindings(findings, terms);
+  const ded = findings.find(f => f.id === 'deductions');
+  if (ded && $('stubCostFree')) {
+    $('stubCostFree').checked = ded.verdict === 'good';
+    set('stubCostFreeHint', ded.verdict === 'good'
+      ? 'Checked because the Lease Analyzer found a cost-free royalty clause in your lease.'
+      : 'Unchecked: the Lease Analyzer did not find a clear cost-free royalty clause in your lease.');
+    updateStub();
+  }
   const rider = $('leaseRider'); if (rider) { rider.hidden = true; rider.innerHTML = ''; }
   const riderBtn = $('leaseRiderBtn');
   if (riderBtn) riderBtn.hidden = !findings.some(f => f.verdict === 'bad' || f.verdict === 'warn');
@@ -2927,6 +3048,12 @@ document.addEventListener('DOMContentLoaded', () => {
       suppressSave = false; updatePooling(); saveScenario();
     }));
     updatePooling();
+  }
+  if ($('stubForm')) {
+    $('stubForm').addEventListener('input', e => { if (e.target.id === 'stubExpected') stubExpectedTouched = true; updateStub(); });
+    $('stubForm').addEventListener('change', updateStub);
+    $('stubNewWell').checked = !!S.okNewWell;
+    syncStubExpected();
   }
   if (!fromURL) loadDefaultPrices();
   // Decline table starts collapsed

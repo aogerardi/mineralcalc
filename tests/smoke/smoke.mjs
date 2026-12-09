@@ -83,6 +83,13 @@ for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet
     }
   }
 
+  // Check stub: the example flags the short decimal, and the lease's cost-free clause turns deductions into a question
+  await page.evaluate(() => { fillStubExample(); });
+  const stubSum = await page.textContent('#stubSummary');
+  check(/to raise with the operator/.test(stubSum), `${vp.name}: check stub flags the example's problems`);
+  check(await page.locator('#stubChecks li.stub-warn').count() >= 1 && (await page.textContent('#stubLetter')).includes('decimal paid'),
+    `${vp.name}: check stub writes questions for the operator`);
+
   // Switching pages from the menu shows only that page: nothing from the home page may stay visible above it
   await page.goto(BASE + '/index.html', { waitUntil: 'networkidle' });
   for (const [view, link] of [['analyzer', '#nav-analyzer'], ['education', '#nav-edu'], ['how', '#nav-how']]) {

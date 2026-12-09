@@ -603,7 +603,7 @@
           Check a royalty check against these terms <span id="cvArrow" aria-hidden="true">▾</span>
         </button>
         <div class="check-verifier-body" id="cvBody">
-          <p class="cv-intro">Received a royalty check? Enter the amount to verify your decimal matches your lease terms. Uses all inputs from the calculator above — set the price to your check stub's realized price, enter the well's <em>current</em> production rate (not its IP), and uncheck "New well" if the well is past 36 months so the right severance rate applies.</p>
+          <p class="cv-intro"><a href="#stub" class="cv-link" onclick="openStubChecker(); return false;">Have the check stub? Check it line by line</a>, including deductions and taxes. Or enter just the amount here to see whether your decimal matches your lease terms. Uses all inputs from the calculator above — set the price to your check stub's realized price, enter the well's <em>current</em> production rate (not its IP), and uncheck "New well" if the well is past 36 months so the right severance rate applies.</p>
           <div class="cv-input-row">
             <label>My royalty check was</label>
             <span style="color:#A8C0B0;font-family:'Inter',sans-serif;font-size:0.82rem;">$</span>
@@ -1294,6 +1294,83 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
 
       <div style="text-align:center;margin:20px 0 40px;">
         <button class="btn-sm" style="flex:0 0 auto;min-width:180px;" onclick="resetLeaseAnalyzer()">Analyze another lease</button>
+      </div>
+    </div>
+
+    <div class="stub-wrap" id="stub">
+      <h2>Check a royalty check stub</h2>
+      <p class="stub-intro">Enter one line from your stub: one well, one product, one month. The checker compares your decimal with your interest, redoes the arithmetic, checks taxes against Oklahoma's rates, and weighs the deductions against your lease. Blank fields are skipped, and nothing leaves your browser.</p>
+      <div class="stub-grid">
+        <form class="panel stub-form" id="stubForm" novalidate onsubmit="return false">
+          <fieldset>
+            <legend>From the stub</legend>
+            <div class="stub-fields">
+              <div class="input-group">
+                <label for="stubProduct">Product</label>
+                <select id="stubProduct"><option value="oil">Oil (BBL)</option><option value="gas">Gas (MCF)</option><option value="ngl">NGLs (BBL)</option></select>
+              </div>
+              <div class="input-group">
+                <label for="stubVolume">Volume</label><span class="stub-hint">For the whole well, or your share</span>
+                <input type="number" id="stubVolume" min="0" step="any" inputmode="decimal">
+              </div>
+              <div class="input-group">
+                <label for="stubPrice">Price per unit ($)</label>
+                <input type="number" id="stubPrice" min="0" step="any" inputmode="decimal">
+              </div>
+              <div class="input-group">
+                <label for="stubDecimal">Your decimal</label>
+                <input type="number" id="stubDecimal" min="0" step="any" inputmode="decimal">
+              </div>
+              <div class="input-group">
+                <label for="stubGross">Your gross value ($)</label>
+                <input type="number" id="stubGross" min="0" step="any" inputmode="decimal">
+              </div>
+              <div class="input-group">
+                <label for="stubTaxes">Taxes withheld ($)</label>
+                <input type="number" id="stubTaxes" min="0" step="any" inputmode="decimal">
+              </div>
+              <div class="input-group">
+                <label for="stubDeductions">Deductions ($)</label><span class="stub-hint">Gathering, compression, processing, transportation, marketing</span>
+                <input type="number" id="stubDeductions" min="0" step="any" inputmode="decimal">
+              </div>
+              <div class="input-group">
+                <label for="stubNet">Net paid to you ($)</label>
+                <input type="number" id="stubNet" min="0" step="any" inputmode="decimal">
+              </div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>What it should be</legend>
+            <div class="input-group">
+              <label for="stubExpected">Your decimal from your interest</label>
+              <input type="number" id="stubExpected" min="0" max="1" step="any" inputmode="decimal">
+              <span class="stub-hint" id="stubExpectedHint"></span>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="stubNewWell">
+              <span>The well started producing in the last 36 months
+                <span class="check-hint">Oklahoma's gross production tax is 5% for a well's first 36 months, then 7%.</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="stubCostFree">
+              <span>My lease says royalty is free of post-production costs
+                <span class="check-hint" id="stubCostFreeHint">Checked for you when the Lease Analyzer finds a cost-free royalty clause in your lease.</span>
+              </span>
+            </label>
+          </fieldset>
+          <button type="button" class="link-btn" onclick="fillStubExample()">Fill in an example stub</button>
+        </form>
+        <div class="panel stub-out">
+          <div class="stub-summary" id="stubSummary" role="status">Enter what your stub shows to check it.</div>
+          <ul class="stub-checks" id="stubChecks"></ul>
+          <div class="stub-letter" id="stubLetterWrap" hidden>
+            <div class="stub-letter-h">Questions for the operator</div>
+            <p class="stub-hint">Send these in writing to the operator's owner relations or revenue department, with your owner number and the production month.</p>
+            <pre class="stub-letter-text" id="stubLetter"></pre>
+            <button type="button" class="btn-tbl-toggle" onclick="copyStubLetter(this)">Copy</button>
+          </div>
+        </div>
       </div>
     </div>
 

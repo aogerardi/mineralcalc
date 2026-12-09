@@ -15,6 +15,7 @@
  "lease-analyzer @ desktop": [
   "h1  Read a lease before you sign it.",
   "h2  Your lease, translated",
+  "h2  Check a royalty check stub",
   "h3  Private by construction",
   "h3  Cautious on purpose",
   "h3  Straight into the math",
@@ -93,6 +94,7 @@
  "lease-analyzer @ tablet": [
   "h1  Read a lease before you sign it.",
   "h2  Your lease, translated",
+  "h2  Check a royalty check stub",
   "h3  Private by construction",
   "h3  Cautious on purpose",
   "h3  Straight into the math",
@@ -171,6 +173,7 @@
  "lease-analyzer @ phone": [
   "h1  Read a lease before you sign it.",
   "h2  Your lease, translated",
+  "h2  Check a royalty check stub",
   "h3  Private by construction",
   "h3  Cautious on purpose",
   "h3  Straight into the math",
@@ -249,6 +252,7 @@
  "lease-analyzer @ small-phone": [
   "h1  Read a lease before you sign it.",
   "h2  Your lease, translated",
+  "h2  Check a royalty check stub",
   "h3  Private by construction",
   "h3  Cautious on purpose",
   "h3  Straight into the math",

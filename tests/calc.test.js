@@ -258,3 +258,60 @@ test('pooling: the best option at the estimate has the highest value', () => {
   const top = Math.max(...v.options.map(o => o.value));
   assert.equal(v.options[v.best].value, top);
 });
+
+// A real-looking stub line: 80 NMA in a 640-acre unit at 3/16 → decimal 0.0234375
+const STUB = { volume: 12000, price: 70, decimal: 0.0234375, gross: 12000 * 70 * 0.0234375, taxes: 0, deductions: 0, net: 0 };
+STUB.taxes = STUB.gross * 0.07195; STUB.net = STUB.gross - STUB.taxes;
+
+test('check stub: a clean line passes every check', () => {
+  const r = C.checkStub(STUB, { expectedDecimal: 0.0234375, newWell: false });
+  assert.deepEqual(r.checks.map(c => [c.id, c.status]), [['decimal', 'good'], ['math', 'good'], ['taxes', 'good'], ['deductions', 'good'], ['net', 'good']]);
+  assert.equal(r.warnings, 0);
+});
+
+test('check stub: a short decimal is flagged with what it costs this month', () => {
+  const st = { ...STUB, decimal: 0.01953125, gross: 12000 * 70 * 0.01953125 };   // paid as if the unit were 768 acres
+  const d = C.checkStub(st, { expectedDecimal: 0.0234375 }).checks.find(c => c.id === 'decimal');
+  assert.equal(d.status, 'warn');
+  close(d.rel, 0.01953125 / 0.0234375 - 1);
+  close(d.impact, st.gross * (0.0234375 / 0.01953125 - 1));
+});
+
+test('check stub: volume on the stub may already be the owner\'s share', () => {
+  const st = { ...STUB, volume: 12000 * 0.0234375 };
+  const m = C.checkStub(st, {}).checks.find(c => c.id === 'math');
+  assert.equal(m.status, 'good'); assert.equal(m.ownerVolume, true);
+});
+
+test('check stub: arithmetic that does not multiply out is flagged', () => {
+  const m = C.checkStub({ ...STUB, gross: STUB.gross * 0.9 }, {}).checks.find(c => c.id === 'math');
+  assert.equal(m.status, 'warn');
+});
+
+test('check stub: taxes are judged against 5% for new wells and 7% after 36 months', () => {
+  const t = (rate, newWell) => C.checkStub({ ...STUB, taxes: STUB.gross * rate / 100 }, { newWell }).checks.find(c => c.id === 'taxes').status;
+  assert.equal(t(7.195, false), 'good');
+  assert.equal(t(5.195, true), 'good');
+  assert.equal(t(7.195, true), 'warn', '7% on a well still in its first 36 months is too high');
+  assert.equal(t(5.0, false), 'info', 'below 7% on an older well: maybe an exemption');
+  assert.equal(t(9, false), 'warn');
+});
+
+test('check stub: deductions are a warning only when the lease is cost-free', () => {
+  const st = { ...STUB, deductions: STUB.gross * 0.12 };
+  const plain = C.checkStub(st, {}).checks.find(c => c.id === 'deductions');
+  const free = C.checkStub(st, { costFree: true }).checks.find(c => c.id === 'deductions');
+  assert.equal(plain.status, 'info'); assert.equal(free.status, 'warn');
+  close(free.pct, 12); close(free.yearly, st.deductions * 12);
+});
+
+test('check stub: the net must equal gross less taxes and deductions', () => {
+  const ok = C.checkStub(STUB, {}).checks.find(c => c.id === 'net');
+  const off = C.checkStub({ ...STUB, net: STUB.net - 25 }, {}).checks.find(c => c.id === 'net');
+  assert.equal(ok.status, 'good'); assert.equal(off.status, 'warn'); close(off.diff, -25);
+});
+
+test('check stub: missing fields skip only the checks that need them', () => {
+  const r = C.checkStub({ decimal: 0.0234375 }, { expectedDecimal: 0.0234375 });
+  assert.deepEqual(r.checks.map(c => c.id), ['decimal']);
+});
