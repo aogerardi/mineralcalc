@@ -11,12 +11,12 @@ A free, client-side web tool for mineral owners, landmen, and investors to model
 - **Lease Analyzer** — drop in a lease PDF and get the key terms extracted plus a plain-English clause review (post-production deductions, Pugh clauses, pooling authority, shut-in caps, warranty of title, free use, continuous development, surface protection, payment timing, assignment). Parsed entirely in the browser with a vendored copy of pdf.js — the file is never uploaded
 - **Scanned records are read too** — recorded county documents have no text layer, so when none is found the analyzer OCRs the pages with a vendored copy of tesseract.js. Still fully on-device, and loaded only when a scan is actually encountered
 - **Oklahoma well lookup** — enter a Section-Township-Range and see the actual wells on record from OCC completion data: operator, formation, initial oil and gas test rates, lateral length, plus permits not yet drilled. One click calibrates the calculator's production inputs to real nearby wells
-- **Live royalty income calculator** — monthly, annual, cumulative, and NPV projections update in real time as you type
+- **Live royalty income calculator** — monthly, annual, cumulative, and NPV projections update in real time as you type. Production is integrated month by month along the decline curve, so year 1 is what the well actually makes in its first year, not its first day held flat
 - **Royalty decimal formula** — shows the exact math behind every number so you can verify and trust the output
 - **Royalty check verifier** — enter a check amount and compare the implied decimal against your lease terms to spot underpayment
-- **Two decline models** — exponential (conservative) or hyperbolic Arps with b-factor and terminal decline (the industry standard for shale)
+- **Two decline models** — hyperbolic Arps with b-factor and terminal decline (the default; the industry standard for shale) or exponential (for older wells on their tail)
 - **Decline-rate calculators** — derive your decline rate from IP vs. 12-month production or from a production-history regression
-- **NPV analysis** — discounts the full royalty stream at an adjustable rate (end-of-year convention, disclosed)
+- **NPV analysis** — discounts each month's royalty at mid-month at an adjustable rate, the reserve-report convention
 - **State severance tax auto-fill** — 12 states with per-commodity rates, including Oklahoma's tiered 5%/7% new-well structure (HB 1010xx)
 - **Sensitivity analysis table** — price vs. royalty rate matrix with color-coded cells; highlights your current inputs
 - **Production decline schedule** — year-by-year projection with a bar chart
@@ -53,15 +53,17 @@ A free, client-side web tool for mineral owners, landmen, and investors to model
 ```
 Royalty Decimal  = (NMA ÷ Gross Acres) × Royalty Rate
 
-Annual Royalty   = (Production/day × Wells × 365) × Price × Royalty Decimal × (1 − Tax Rate)
+Monthly volume   = IP × Wells × 365 × [Cum(t₂) − Cum(t₁)]      (t in years; one month = 1/12)
+Monthly royalty  = Monthly volume × Price × Royalty Decimal × (1 − Tax Rate) × (1 − Post-prod %)
 
-Monthly Royalty  = Annual ÷ 12
+Exponential:  q(t)/IP = (1 − D)^t                 Cum(t) = (1 − e^(−a·t)) / a,  a = −ln(1 − D)
+Hyperbolic:   q(t)/IP = (1 + b·Di·t)^(−1/b)       Cum(t) = (1 − (1 + b·Di·t)^(1 − 1/b)) / ((1 − b)·Di)
+              switching to exponential at the terminal rate (reserve-report convention)
 
-Exponential:  Year N Production = IP × (1 − Annual Decline)^(N−1)
-Hyperbolic:   q(t) = IP ÷ (1 + b·Di·t)^(1/b), switching to exponential at the terminal rate
+NPV = Σ monthly royalty ÷ (1 + r)^((m + 0.5) / 12)
 ```
 
-All figures use 365 days/year consistently across the live results panel, sensitivity table, and decline schedule.
+Volumes are the exact integral of the rate curve over each month, so Oklahoma's 5%→7% severance tier switches at month 36 and every view — results, sensitivity table, decline schedule, bonus comparison, PDF — reads from the same monthly projection. Holding the start-of-year rate flat for a full year overstates year-1 volume by ~15% at a 25% exponential decline and by ~90% at a 70% hyperbolic decline; that shortcut is deliberately not used.
 
 ## Deployment
 
