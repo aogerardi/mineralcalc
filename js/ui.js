@@ -1664,6 +1664,21 @@ function wlStatus(msg, isErr = false) {
   el.classList.toggle('err', isErr);
 }
 
+// Deep link to a section: ?lookup=31-8N-8W&county=grady.json opens the well
+// lookup and runs it, so other pages (and people) can link straight to a section
+async function lookupFromURL() {
+  const p = new URLSearchParams(window.location.search);
+  const str = p.get('lookup');
+  if (!str || !parseSTR(str)) return;
+  const idx = await loadWellIndex();
+  if (!idx) return;
+  if (!$('wellLookupPanel').classList.contains('open')) toggleWellLookup();
+  const file = p.get('county');
+  if (file && idx.counties.some(c => c.file === file)) $('wellLookupCounty').value = file;
+  $('wellLookupInput').value = str.slice(0, 40);
+  await runWellLookup();
+}
+
 function toggleWellLookup() {
   const el = $('wellLookupPanel');
   const open = el.classList.toggle('open');
@@ -1679,7 +1694,7 @@ async function loadWellIndex() {
     if (!res.ok) throw new Error('unavailable');
     wellIndex = await res.json();
     const sel = $('wellLookupCounty');
-    sel.innerHTML = '<option value="">County (optional)…</option>' +
+    sel.innerHTML = '<option value="">County…</option>' +
       wellIndex.counties.map(c => `<option value="${c.file}">${c.name.charAt(0) + c.name.slice(1).toLowerCase()}</option>`).join('');
     wlStatus(`OCC records through ${wellIndex.updated} · ${wellIndex.counties.length} counties · completions since ${wellIndex.minYear}`);
     return wellIndex;
@@ -2554,6 +2569,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initA11y();
   update();
   initMobileResultBar();
+  lookupFromURL();
   ['sellOffer', 'sellBuyerRate', 'sellDevRisk'].forEach(id => $(id) && $(id).addEventListener('input', () => {
     suppressSave = false;
     if (validate()) { updateSell(runCalc()); saveScenario(); }
