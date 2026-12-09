@@ -1,0 +1,25 @@
+name: CI
+
+# Unit tests for the calculation engine, lease analyzer and well helpers, then a
+# real-browser smoke test of the site on a desktop, a tablet and two phones.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke

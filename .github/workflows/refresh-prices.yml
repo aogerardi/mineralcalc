@@ -1,0 +1,40 @@
+name: Refresh default prices
+
+# Pulls the trailing 30-day WTI and Henry Hub averages from FRED into
+# data/prices.json, so the calculator's starting price tracks the market without
+# the page calling any API.
+on:
+  schedule:
+    - cron: '41 13 * * 1'        # Mondays, 13:41 UTC
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/refresh-prices.yml'
+      - 'tools/update_prices.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prices-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/update_prices.py
+      - name: Commit refreshed prices
+        run: |
+          if [ -z "$(git status --porcelain -- data/prices.json)" ]; then echo "No changes"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/prices.json
+          git commit -m "Refresh default prices from FRED ($(date -u +%Y-%m-%d))"
+          git pull --rebase --autostash
+          git push

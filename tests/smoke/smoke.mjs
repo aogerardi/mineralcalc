@@ -1,0 +1,78 @@
+// Browser smoke test: serves the site locally and checks the pages a visitor
+// actually uses, on a desktop and a phone. Run with `npm run smoke`.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+                '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.txt': 'text/plain' };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (p.endsWith('/')) p += 'index.html';
+  const file = path.join(ROOT, p);
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise(r => server.listen(0, r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+const LEASE = fs.readFileSync(path.join(ROOT, 'tests/fixtures/leases/01-paid-up-form-grady.txt'), 'utf8');
+
+const failures = [];
+const check = (ok, msg) => { if (!ok) failures.push(msg); console.log(`${ok ? '✓' : '✗'} ${msg}`); };
+
+const browser = await chromium.launch();
+for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet', width: 768, height: 1000, mobile: true },
+                  { name: 'phone', width: 390, height: 844, mobile: true }, { name: 'small phone', width: 320, height: 640, mobile: true }]) {
+  const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: !!vp.mobile, hasTouch: !!vp.mobile });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text())) errors.push(m.text()); });
+  page.on('requestfailed', r => { if (!/fonts\.(googleapis|gstatic)/.test(r.url())) errors.push('request failed: ' + r.url()); });
+
+  for (const hash of ['', '#analyzer', '#education', '#how']) {
+    await page.goto(BASE + '/index.html' + hash, { waitUntil: 'networkidle' });
+    const w = await page.evaluate(() => document.documentElement.scrollWidth);
+    check(w <= vp.width, `${vp.name} ${hash || 'home'}: page fits the screen (${w}px ≤ ${vp.width}px)`);
+  }
+
+  await page.goto(BASE + '/index.html', { waitUntil: 'networkidle' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'networkidle' });
+  const monthly = await page.textContent('#r-monthly');
+  check(/^\$\d/.test(monthly.trim()), `${vp.name}: calculator shows a monthly royalty (${monthly.trim()})`);
+
+  if (vp.mobile) {
+    const toggle = page.locator('.nav-toggle');
+    const box = await toggle.boundingBox();
+    check(box && box.x + box.width <= vp.width, `${vp.name}: menu button is on screen`);
+    await toggle.click();
+    check(await page.evaluate(() => document.getElementById('navLinks').classList.contains('open')), `${vp.name}: menu opens`);
+    await toggle.click();
+  }
+
+  // Oklahoma well lookup
+  await page.evaluate(() => toggleWellLookup());
+  await page.waitForFunction(() => document.getElementById('wellLookupCounty').options.length > 10);
+  await page.selectOption('#wellLookupCounty', 'grady.json');
+  await page.fill('#wellLookupInput', '18-10N-5W');
+  await page.evaluate(() => runWellLookup());
+  await page.waitForSelector('#wellLookupResults .wl-table', { timeout: 10000 }).catch(() => {});
+  check(await page.locator('#wellLookupResults .wl-table tbody tr').count() > 0, `${vp.name}: well lookup returns wells for 18-10N-5W Grady`);
+
+  // Lease Analyzer (pasted text)
+  await page.goto(BASE + '/index.html#analyzer', { waitUntil: 'networkidle' });
+  await page.evaluate(t => { document.getElementById('leasePasteText').value = t; analyzePastedLease(); }, LEASE);
+  check(await page.locator('#leaseFindings > *').count() >= 8, `${vp.name}: lease analyzer returns clause findings`);
+
+  check(errors.length === 0, `${vp.name}: no console errors${errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''}`);
+  await ctx.close();
+}
+await browser.close();
+server.close();
+if (failures.length) { console.error(`\n${failures.length} check(s) failed`); process.exit(1); }
+console.log('\nAll smoke checks passed');

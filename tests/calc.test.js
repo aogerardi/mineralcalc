@@ -1,0 +1,174 @@
+// Calculation engine tests — run with `npm test` (node --test).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const C = require('../js/calc.js');
+
+const BASE = {
+  grossAcres: 640, nma: 80, royaltyRate: 0.1875, numWells: 1, commodity: 'oil',
+  production: 500, declineModel: 'hyp', declineRate: 65, bFactor: 1.1, terminalDecline: 6,
+  yearsModel: 10, commodityPrice: 85, priceScenario: '0', priceCustom: 85,
+  severanceTax: 5, adValoremTax: 0.095, stateCode: 'OK', okNewWell: true,
+  postProdEnabled: false, postProdRate: 15, discountRate: 10, futureWells: [],
+};
+const sc = over => ({ ...BASE, ...over });
+const close = (a, b, rel = 1e-9, msg) =>
+  assert.ok(Math.abs(a - b) <= rel * Math.max(1, Math.abs(b)), msg || `${a} ≉ ${b}`);
+
+// Independent check: Simpson's rule on the rate curve
+function simpson(P, T, n = 20000) {
+  const h = T / n;
+  let s = C.declineFactorAt(0, P) + C.declineFactorAt(T, P);
+  for (let i = 1; i < n; i++) s += (i % 2 ? 4 : 2) * C.declineFactorAt(i * h, P);
+  return s * h / 3;
+}
+
+test('exponential cumulative matches the closed form', () => {
+  const P = C.declineParams(sc({ declineModel: 'exp', declineRate: 25 }));
+  const a = -Math.log(0.75);
+  close(C.declineCumAt(1, P), (1 - Math.exp(-a)) / a);
+  close(C.declineCumAt(1, P), 0.8690148741955518, 1e-12);
+});
+
+test('cumulative equals the numerical integral of the rate, every model', () => {
+  const cases = [
+    ['exp', 25, 1, 6], ['exp', 8, 1, 6], ['hyp', 65, 1.1, 6], ['hyp', 70, 1.0, 6],
+    ['hyp', 60, 1.2, 6], ['hyp', 40, 0.5, 8], ['hyp', 10, 1.4, 6],
+  ];
+  for (const [m, d, b, t] of cases) {
+    const P = C.declineParams(sc({ declineModel: m, declineRate: d, bFactor: b, terminalDecline: t }));
+    for (const T of [0.5, 1, 10, 30]) close(C.declineCumAt(T, P), simpson(P, T), 1e-9, `${m} ${d}% b=${b} T=${T}`);
+  }
+});
+
+test('hyperbolic rate is continuous where it switches to terminal exponential', () => {
+  const P = C.declineParams(sc({}));
+  assert.equal(P.kind, 'hyp');
+  close(C.declineFactorAt(P.tSwitch - 1e-9, P), C.declineFactorAt(P.tSwitch + 1e-9, P), 1e-6);
+  close(C.declineCumAt(P.tSwitch - 1e-9, P), C.declineCumAt(P.tSwitch + 1e-9, P), 1e-6);
+});
+
+test('Arps b = 1 special case agrees with the general formula nearby', () => {
+  close(C.hypCum(1, 1.2, 3), C.hypCum(1 + 1e-7, 1.2, 3), 1e-5);
+});
+
+test('zero decline produces the initial rate every day', () => {
+  const r = C.run(sc({ declineRate: 0, okNewWell: false, severanceTax: 7, adValoremTax: 0 }));
+  const expected = 500 * 365 * 85 * (80 / 640 * 0.1875) * 0.93;
+  close(r.annualNetYear1, expected);
+  close(r.cumulativeTotal, expected * 10);
+});
+
+test('hand-worked default scenario', () => {
+  const r = C.run(sc({}));
+  const y1 = C.declineCumAt(1, C.declineParams(sc({})));
+  const expected = 500 * 365 * y1 * 85 * 0.0234375 * (1 - 0.05095);
+  close(r.annualNetYear1, expected);
+  close(r.monthlyNetRoyalty * 12, r.annualNetYear1);
+  assert.ok(y1 > 0.55 && y1 < 0.57, `year-1 factor ${y1}`);
+});
+
+test('years, months and totals all add up', () => {
+  const r = C.run(sc({ futureWells: [{ count: 2, year: 3 }] }));
+  close(r.months.slice(0, 12).reduce((a, b) => a + b, 0), r.annualNetYear1);
+  close(r.schedule.reduce((a, y) => a + y.netRoy, 0), r.cumulativeTotal);
+  close(r.schedule.at(-1).cumulative, r.cumulativeTotal);
+  assert.equal(r.months.length, 120);
+});
+
+test('Oklahoma 5% → 7% tier switches at month 36', () => {
+  const s = sc({ declineRate: 0 });
+  const { months } = C.project(s, 4);
+  close(months[35], months[0]);
+  close(months[36] / months[35], (1 - 0.07095) / (1 - 0.05095));
+  const flat = C.project(sc({ declineRate: 0, okNewWell: false }), 4).months;
+  close(flat[36], flat[0]);
+});
+
+test('NPV discounts each month at mid-month', () => {
+  const s = sc({ declineRate: 0, okNewWell: false, discountRate: 12, yearsModel: 2 });
+  const p = C.project(s, 2);
+  const expected = p.months.reduce((a, m, i) => a + m / Math.pow(1.12, (i + 0.5) / 12), 0);
+  close(p.npv, expected);
+});
+
+test('post-production deductions scale every month', () => {
+  const a = C.run(sc({}));
+  const b = C.run(sc({ postProdEnabled: true, postProdRate: 20 }));
+  close(b.annualNetYear1, a.annualNetYear1 * 0.8);
+  close(b.npv, a.npv * 0.8);
+});
+
+test('price scenarios', () => {
+  assert.equal(C.effectivePrice(sc({ priceScenario: '-0.20' })), 68);
+  assert.equal(C.effectivePrice(sc({ priceScenario: 'custom', priceCustom: 61 })), 61);
+  assert.equal(C.effectivePrice(sc({ priceScenario: 'custom', priceCustom: 0 })), 85);
+});
+
+test('sensitivity base cell equals year-1 income at the current royalty', () => {
+  const s = sc({});
+  const r = C.run(s);
+  const grid = C.sensitivity(s, r);
+  const col = C.SENS_COLS.findIndex(c => Math.abs(c.val - s.royaltyRate) < 1e-9);
+  close(grid[4][col], r.annualNetYear1);
+  close(grid[5][col], r.annualNetYear1 * 1.1);
+});
+
+test('lease bonus comparison uses the same projection', () => {
+  const s = sc({});
+  const r = C.run(s);
+  const b = C.bonusComparison(s, r, 500, 3);
+  close(b.termIncome, r.schedule.slice(0, 3).reduce((a, y) => a + y.netRoy, 0));
+  assert.equal(b.totalBonus, 40000);
+  assert.equal(b.tier, 'low');
+  // A term longer than the model horizon still reports the full term
+  const s3 = sc({ yearsModel: 3 });
+  close(C.bonusComparison(s3, C.run(s3), 500, 5).termIncome, C.project(s3, 5).cumulative);
+});
+
+test('future wells start producing in their year', () => {
+  const base = C.run(sc({}));
+  const withDev = C.run(sc({ futureWells: [{ count: 2, year: 3 }] }));
+  close(withDev.schedule[0].netRoy, base.schedule[0].netRoy);
+  close(withDev.schedule[1].netRoy, base.schedule[1].netRoy);
+  assert.ok(withDev.schedule[2].netRoy > base.schedule[2].netRoy * 2);
+  assert.equal(withDev.schedule[2].wellsOn, 3);
+  // A planned well's own 36-month tier starts when it comes online
+  const flat = sc({ declineRate: 0, numWells: 0, futureWells: [{ count: 1, year: 2 }] });
+  const m = C.project(flat, 6).months;
+  assert.equal(m[11], 0);
+  close(m[12 + 36] / m[12 + 35], (1 - 0.07095) / (1 - 0.05095));
+});
+
+test('check verifier recovers the decimal from a matching check', () => {
+  const s = sc({ declineRate: 0 });
+  const r = C.run(s);
+  const v = C.impliedDecimal(s, r, r.monthlyNetRoyalty);
+  close(v.implied, r.rd);
+  assert.ok(Math.abs(v.diff) < 1e-12);
+});
+
+test('sell or hold splits producing and development value', () => {
+  const s = sc({ futureWells: [{ count: 2, year: 2 }] });
+  const v = C.sellOrHold(s, 5000, { buyerRate: 15, devRisk: 0.5 });
+  assert.ok(v.pdpValue > 0 && v.devValue > 0);
+  close(v.buyerValue, v.pdpValue + 0.5 * v.devValue);
+  assert.ok(v.ownerValue > v.buyerValue, 'owner discounts less and keeps all upside');
+  const atOwner = C.sellOrHold(s, v.ownerValue / s.nma + 1);
+  assert.equal(atOwner.verdict, 'sell');
+  assert.equal(C.sellOrHold(s, 1).verdict, 'low');
+  const noDev = C.sellOrHold(sc({}), 5000, { devRisk: 0 });
+  close(noDev.buyerValue, noDev.pdpValue);
+});
+
+test('decline from IP and 12-month rate', () => {
+  close(C.annualDeclineFromIP(500, 200, 'annual'), 60);
+  close(C.annualDeclineFromIP(500, 450, 'monthly'), (1 - Math.pow(0.9, 12)) * 100);
+  assert.equal(C.annualDeclineFromIP(500, 600, 'annual'), null);
+});
+
+test('decline from production history regression', () => {
+  const D = 0.5, a = -Math.log(1 - D) / 12;
+  const rates = [1, 2, 3, 4, 5, 6].map(t => 1000 * Math.exp(-a * t));
+  close(C.annualDeclineFromHistory(rates).annual, 50, 1e-9);
+  assert.equal(C.annualDeclineFromHistory([1000]), null);
+});
