@@ -42,9 +42,13 @@
         "operatingSystem": "Any",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "featureList": [
-          "Royalty income projection with exponential or hyperbolic decline",
+          "Royalty income projection with monthly integrated exponential or hyperbolic decline",
+          "Development schedule for wells still to be drilled",
           "Lease PDF analyzer with clause risk review, processed in-browser",
           "Oklahoma well lookup by section using OCC completion records",
+          "Township map of completions and pending permits",
+          "Sample lease rider drafted from the clause review",
+          "Sell-or-hold comparison for offers to buy minerals",
           "Royalty check verifier",
           "Lease bonus vs. royalty comparison",
           "NPV and mineral value estimation"
@@ -1074,22 +1078,20 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
 
   <div class="analyzer-hero">
     <div class="hero-content">
-      <div class="hero-badge">Free · Runs entirely in your browser</div>
-      <h1>Lease <span class="gold">Analyzer</span></h1>
-      <p>Upload your oil and gas lease PDF. Get a plain-English breakdown of your royalty terms, flagged risk clauses, and auto-filled calculator inputs — in seconds. Your file never leaves your device.</p>
-      <a href="#lease-drop" class="btn-cta" onclick="document.getElementById('lease-drop').scrollIntoView({behavior:SCROLL_B,block:'center'}); return false;">Analyze My Lease ↓</a>
+      <h1>Read a lease before you sign it.</h1>
+      <p>Drop in an oil and gas lease PDF. The analyzer pulls out the royalty, term and acreage, flags the clauses that most often cost owners money, and drafts the changes to ask for. The file is read on your device and never uploaded.</p>
+      <a href="#lease-drop" class="btn-cta" onclick="document.getElementById('lease-drop').scrollIntoView({behavior:SCROLL_B,block:'center'}); return false;">Choose a lease PDF</a>
     </div>
   </div>
 
   <section class="wrap">
-    <div class="section-label">Upload</div>
     <h2 style="margin-bottom:10px">Your lease, translated</h2>
     <p class="bonus-intro" style="margin-bottom:24px">Drop in a lease PDF and the analyzer reads the text, pulls the key terms, and flags the clauses that most often cost mineral owners money. Nothing is uploaded — the PDF is parsed locally by your own browser.</p>
 
     <div id="lease-drop" class="lease-drop" tabindex="0" role="button" aria-label="Upload a lease PDF"
          onclick="document.getElementById('leaseFile').click()"
          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('leaseFile').click();}">
-      <div class="lease-drop-icon" aria-hidden="true">📄</div>
+      <div class="lease-drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M6 2.5h8l4.5 4.5v14.5H6z"/><path d="M14 2.5V7h4.5"/><path d="M9 12h7M9 15h7M9 18h4.5"/></svg></div>
       <div class="lease-drop-title">Drop your lease PDF here, or click to choose a file</div>
       <div class="lease-drop-sub">PDF up to 25 MB · scanned county records read automatically · processed on your device, never uploaded</div>
       <input type="file" id="leaseFile" accept="application/pdf,.pdf" hidden onchange="handleLeaseFile(this.files[0])">
@@ -1103,7 +1105,7 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
       <label for="leasePasteText" style="display:block;font-size:0.74rem;color:var(--muted);margin-bottom:6px;font-family:'Inter',sans-serif;">Paste lease text</label>
       <textarea id="leasePasteText" rows="7" placeholder="Paste the full text of your lease here…"
         style="width:100%;padding:10px 12px;border:1px solid var(--border-dark);background:var(--card);font-family:'Inter',sans-serif;font-size:0.85rem;color:var(--text);line-height:1.6;"></textarea>
-      <button class="btn-cta" style="margin-top:10px;" onclick="analyzePastedLease()">Analyze Text</button>
+      <button class="btn-cta" style="margin-top:10px;" onclick="analyzePastedLease()">Analyze the text</button>
     </div>
 
     <div id="leaseStatus" class="lease-status" role="status"></div>
@@ -1116,7 +1118,7 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
           <div class="tbl-title">Extracted terms</div>
           <div class="tbl-sub">What the analyzer found in your document. Always verify against the lease itself.</div>
         </div>
-        <button class="btn-tbl-toggle" id="leaseApplyBtn" onclick="applyLeaseToCalculator()">Send terms to calculator →</button>
+        <button class="btn-tbl-toggle" id="leaseApplyBtn" onclick="applyLeaseToCalculator()">Use these terms in the calculator</button>
       </div>
       <div id="leaseTerms" class="lease-term-grid"></div>
 
@@ -1151,29 +1153,26 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
 
     <div class="analyzer-features" style="margin-top:56px;">
       <div class="analyzer-feature">
-        <div class="analyzer-feature-icon" aria-hidden="true">🔒</div>
         <h3>Private by construction</h3>
-        <p>The PDF is read by JavaScript running in your browser. There is no upload, no server, and no copy of your lease anywhere but your own device — we could not read your lease if we wanted to. Nothing about it is transmitted, logged, or retained.</p>
+        <p>The PDF is read by JavaScript running in your browser. There is no upload, no server and no copy of your lease anywhere but your own device. Scanned county records are read the same way, with on-device text recognition.</p>
       </div>
       <div class="analyzer-feature">
-        <div class="analyzer-feature-icon" aria-hidden="true">⚠️</div>
-        <h3>Clause risk flagging</h3>
-        <p>Finds language that commonly reduces royalty checks — post-production deduction and "at the wellhead" language, missing Pugh clauses, pooling authority, shut-in provisions, warranty of title, and free-use clauses.</p>
+        <h3>Cautious on purpose</h3>
+        <p>A clause only counts in your favor on explicit language, and every finding quotes the words it matched so you can check them against the lease. Where the printed form and a rider disagree, it says so instead of guessing.</p>
       </div>
       <div class="analyzer-feature">
-        <div class="analyzer-feature-icon" aria-hidden="true">📊</div>
         <h3>Straight into the math</h3>
-        <p>Royalty rate, unit acreage, and primary term feed directly into the income calculator, so you can go from lease language to a dollar projection without retyping anything.</p>
+        <p>The royalty rate feeds the calculator, so you can go from lease language to a dollar estimate without retyping anything, then draft the asks as a rider.</p>
       </div>
     </div>
 
     <div class="waitlist-box" id="analyzer-waitlist" style="margin-top:56px;">
-      <h3>Get notified as the analyzer improves</h3>
+      <h3>Hear when the analyzer improves</h3>
       <p>New clause checks are added over time. Leave your email if you'd like a note when significant updates ship.</p>
       <form id="waitlistForm" onsubmit="submitWaitlist(event)">
         <div class="waitlist-input-row">
           <input type="email" id="waitlistEmail" name="email" placeholder="your@email.com" required>
-          <button type="submit">Notify Me</button>
+          <button type="submit">Notify me</button>
         </div>
         <div style="font-size:0.72rem;color:#8FB39E;margin-top:12px;line-height:1.5;">Only used for product updates. No spam. See our <a href="legal.html#privacy" style="color:#A8C0B0;text-decoration:underline;">Privacy Policy</a>.</div>
       </form>
@@ -1184,7 +1183,7 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
     </div>
 
     <div style="text-align:center; padding-bottom:40px;">
-      <a href="#" onclick="showView('main'); return false;" style="font-size:0.78rem; color:var(--amber-text); font-family:'Inter',sans-serif;">← Back to Calculator</a>
+      <a href="#calculator" onclick="showView('main'); setTimeout(()=>document.getElementById('calculator').scrollIntoView({behavior:SCROLL_B}),50); return false;" style="font-size:0.9rem; color:var(--amber-text); font-family:'Inter',sans-serif;">Back to the calculator</a>
     </div>
   </section>
 

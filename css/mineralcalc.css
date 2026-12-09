@@ -1185,3 +1185,10 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 /* Scroll containers hold their absolutely positioned children (screen-reader
    labels, tooltips) so nothing inside a wide table can widen the page */
 .tbl-scroll, .wl-scroll, .sev-scroll { position: relative; }
+.lease-term-lbl { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 500; }
+.lease-tag { text-transform: none; letter-spacing: 0.01em; font-size: 0.72rem; }
+.analyzer-feature { border-top-width: 2px; }
+.analyzer-feature h3 { font-size: 1.1rem; }
+.analyzer-feature p { font-size: 0.9rem; }
+.lease-drop-title { font-size: 1.15rem; }
+.lease-drop-icon { color: var(--amber); }
