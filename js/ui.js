@@ -60,7 +60,12 @@ function update() {
   const taxNote = 'Average of the first 12 months, after ' + getSevDisplay() + ' severance and ' + fmtP(S.adValoremTax) + ' other taxes'
     + (S.postProdEnabled ? ` and ${S.postProdRate}% deductions` : '')
     + (r.firstMonthNet > r.monthlyNetRoyalty * 1.02 ? `. The first month pays about ${fmt(r.firstMonthNet)}.` : '.');
-  set('r-taxNote', taxNote);
+  // No production in year 1 (only planned wells): say when income starts
+  const firstPaying = r.schedule.find(y => y.netRoy > 0);
+  const startsLater = !(r.monthlyNetRoyalty > 0) && firstPaying;
+  set('r-taxNote', startsLater
+    ? `No wells produce in year 1. Planned wells start in year ${firstPaying.year}, averaging ${fmt(firstPaying.netRoy / 12)} a month that year.`
+    : taxNote);
   set('declineTaxNote', r.tiered ? ' Oklahoma tax is 5% for each well’s first 36 months, then 7%.' : '');
 
   set('r-royaltyDecimal', fmtD(r.rd));
@@ -299,7 +304,9 @@ function renderHeroPlat(r) {
   cap.innerHTML =
     `<span class="pl-cap-line">Your ${S.nma.toLocaleString()} net mineral acres in a ${S.grossAcres.toLocaleString()}-acre unit${S.grossAcres === 640 || S.grossAcres === 1280 ? ` (${unitWord})` : ''}</span>` +
     `<span class="pl-cap-math">${S.nma.toLocaleString()} ÷ ${S.grossAcres.toLocaleString()} × ${getRoyaltyLabel()} royalty = <b>${fmtD(r.rd, 6)}</b></span>` +
-    `<span class="pl-cap-result">About <b>${fmt(r.monthlyNetRoyalty)}</b> a month in year 1</span>`;
+    (r.monthlyNetRoyalty > 0 || !r.schedule.some(y => y.netRoy > 0)
+      ? `<span class="pl-cap-result">About <b>${fmt(r.monthlyNetRoyalty)}</b> a month in year 1</span>`
+      : (y => `<span class="pl-cap-result">About <b>${fmt(y.netRoy / 12)}</b> a month in year ${y.year}</span>`)(r.schedule.find(y => y.netRoy > 0)));
 }
 
 /* ===== PHONE RESULTS BAR =====
