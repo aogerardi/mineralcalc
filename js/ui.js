@@ -486,6 +486,11 @@ function printLayout(type) {
   setTimeout(cleanup, 15000); // fallback for browsers without afterprint
   window.print();
 }
+// "1" or "1 producing + 2 in year 3" for reports
+function wellsLabel() {
+  const f = S.futureWells || [];
+  return f.length ? `${S.numWells} producing + ${f.map(x => `${x.count} in year ${x.year}`).join(', ')}` : String(S.numWells);
+}
 function getRoyaltyLabel() {
   const map = { '0.125':'1/8 (12.5%)', '0.16667':'1/6 (16.667%)', '0.1875':'3/16 (18.75%)', '0.2':'1/5 (20%)', '0.25':'1/4 (25%)' };
   return map[S.royaltySelect] || ((S.royaltyRate * 100).toFixed(4).replace(/\.?0+$/,'') + '% (custom)');
@@ -612,7 +617,7 @@ function buildLayoutA(r) {
       </div>
       ${sec('Inputs')}
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px;">
-        ${[['Spacing unit',`${S.grossAcres} ac`],['NMA owned',`${S.nma} ac`],['Royalty rate',getRoyaltyLabel()],['Commodity',S.commodity==='oil'?'Oil (BBL)':'Gas (MCF)'],['IP rate',`${S.production} ${prodUnit}/day`],['Price',`$${r.ep.toFixed(2)}/${priceUnit}`],['Wells',S.numWells],['Decline rate',`${S.declineRate}%/yr`],['Decline model',getDeclineModelLabel()],['Years modeled',S.yearsModel],['Severance tax',getSevDisplay()],['Ad valorem',`${S.adValoremTax}%`],['State',state],['Royalty decimal',fmtD(r.rd,6)],['Discount rate',`${S.discountRate}%`],['Post-prod deductions',S.postProdEnabled?`${S.postProdRate}%`:'None']].map(([k,v])=>inputRow(k,v)).join('')}
+        ${[['Spacing unit',`${S.grossAcres} ac`],['NMA owned',`${S.nma} ac`],['Royalty rate',getRoyaltyLabel()],['Commodity',S.commodity==='oil'?'Oil (BBL)':'Gas (MCF)'],['IP rate',`${S.production} ${prodUnit}/day`],['Price',`$${r.ep.toFixed(2)}/${priceUnit}`],['Wells',wellsLabel()],['Decline rate',`${S.declineRate}%/yr`],['Decline model',getDeclineModelLabel()],['Years modeled',S.yearsModel],['Severance tax',getSevDisplay()],['Ad valorem',`${S.adValoremTax}%`],['State',state],['Royalty decimal',fmtD(r.rd,6)],['Discount rate',`${S.discountRate}%`],['Post-prod deductions',S.postProdEnabled?`${S.postProdRate}%`:'None']].map(([k,v])=>inputRow(k,v)).join('')}
       </div>
       ${sec('Formula')}<div style="background:#F7F3EC;border-left:3px solid #A0845C;padding:8px 12px;margin-bottom:16px;font-family:monospace;font-size:10px;color:#1D3C2B;line-height:1.6;">${formula}</div>
       ${sec('Year-by-year decline (first 5 years)')}
@@ -658,7 +663,7 @@ function buildLayoutB(r) {
           <div>
             ${sec('Inputs')}
             <table style="width:100%;border-collapse:collapse;">
-              ${irow('Spacing unit size',`${S.grossAcres} acres`)}${irow('Net mineral acres (NMA)',`${S.nma} ac`)}${irow('Royalty rate',getRoyaltyLabel())}${irow('Royalty decimal',fmtD(r.rd,6))}${irow('Commodity',S.commodity==='oil'?'Oil (BBL)':'Gas (MCF)')}${irow('IP rate (per well)',`${S.production} ${prodUnit}/day`)}${irow('Number of wells',S.numWells)}${irow('Price used',`$${r.ep.toFixed(2)}/${priceUnit}`)}${irow('Price scenario',getPriceScenarioLabel())}${irow('Annual decline rate',`${S.declineRate}%`)}${irow('Decline model',getDeclineModelLabel())}${irow('Years modeled',S.yearsModel)}${irow('State',state)}${irow('Severance tax',getSevDisplay())}${irow('Ad valorem tax',`${S.adValoremTax}%`)}${irow('Discount rate (NPV)',`${S.discountRate}%`)}${irow('Post-prod. deductions',S.postProdEnabled?`On (${S.postProdRate}%)`:'Off')}
+              ${irow('Spacing unit size',`${S.grossAcres} acres`)}${irow('Net mineral acres (NMA)',`${S.nma} ac`)}${irow('Royalty rate',getRoyaltyLabel())}${irow('Royalty decimal',fmtD(r.rd,6))}${irow('Commodity',S.commodity==='oil'?'Oil (BBL)':'Gas (MCF)')}${irow('IP rate (per well)',`${S.production} ${prodUnit}/day`)}${irow('Number of wells',wellsLabel())}${irow('Price used',`$${r.ep.toFixed(2)}/${priceUnit}`)}${irow('Price scenario',getPriceScenarioLabel())}${irow('Annual decline rate',`${S.declineRate}%`)}${irow('Decline model',getDeclineModelLabel())}${irow('Years modeled',S.yearsModel)}${irow('State',state)}${irow('Severance tax',getSevDisplay())}${irow('Ad valorem tax',`${S.adValoremTax}%`)}${irow('Discount rate (NPV)',`${S.discountRate}%`)}${irow('Post-prod. deductions',S.postProdEnabled?`On (${S.postProdRate}%)`:'Off')}
             </table>
           </div>
           <div>
@@ -1227,6 +1232,8 @@ function setCommodity(type, userClick = false) {
 /* ===== RESET ===== */
 function resetDefaults() {
   S = { ...DEFAULTS, futureWells: [] };
+  // Reset to the current market default (data/prices.json), not the hard-coded one
+  S.commodityPrice = S.priceCustom = COMMODITY_DEFAULT_PRICE[S.commodity] || DEFAULTS.commodityPrice;
   if ($('sellOffer')) { $('sellOffer').value = 5000; $('sellBuyerRate').value = 15; $('sellDevRisk').value = 50; }
   renderFutureWells();
   clearScenario();
@@ -1253,7 +1260,7 @@ function resetDefaults() {
   dcalcManualOverride = false;
   $('yearsModel').value        = DEFAULTS.yearsModel;
   $('yearsModelLabel').textContent  = DEFAULTS.yearsModel + ' yrs';
-  $('commodityPrice').value    = DEFAULTS.commodityPrice;
+  $('commodityPrice').value    = S.commodityPrice.toFixed(2);
   $('priceScenario').value     = '0';
   $('priceCustomWrap').classList.remove('show');
   $('okNewWell').checked = DEFAULTS.okNewWell;
@@ -1271,7 +1278,7 @@ function resetDefaults() {
   $('terminalDecline').value    = DEFAULTS.terminalDecline;
   setDeclineModel(DEFAULTS.declineModel);
   $('reportName').value = '';
-  $('priceCustom').value = DEFAULTS.priceCustom.toFixed(2);
+  $('priceCustom').value = S.priceCustom.toFixed(2);
   $('bonusPerNMA').value = 500;
   $('bonusLeaseTerm').value = 3;
   $('cvCheckAmt').value = '';

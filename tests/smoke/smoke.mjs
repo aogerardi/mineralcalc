@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+const AXE = fs.readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
@@ -31,7 +33,7 @@ for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text())) errors.push(m.text()); });
+  page.on('console', m => { const where = (m.location() && m.location().url) || ''; if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text() + ' ' + where)) errors.push(m.text() + (where ? ' @ ' + where : '')); });
   page.on('requestfailed', r => { if (!/fonts\.(googleapis|gstatic)/.test(r.url())) errors.push('request failed: ' + r.url()); });
 
   for (const hash of ['', '#analyzer', '#education', '#how']) {
@@ -68,6 +70,19 @@ for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet
   await page.goto(BASE + '/index.html#analyzer', { waitUntil: 'networkidle' });
   await page.evaluate(t => { document.getElementById('leasePasteText').value = t; analyzePastedLease(); }, LEASE);
   check(await page.locator('#leaseFindings > *').count() >= 8, `${vp.name}: lease analyzer returns clause findings`);
+
+  // Accessibility (WCAG 2.1 AA) on the calculator and the analyzer results
+  for (const hash of ['', '#analyzer']) {
+    if (hash === '') { await page.goto(BASE + '/index.html', { waitUntil: 'networkidle' }); }
+    await page.addScriptTag({ content: AXE });
+    const v = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })
+      .then(r => r.violations.map(x => `${x.id} (${x.nodes.length})`)));
+    check(v.length === 0, `${vp.name} ${hash || 'home'}: no accessibility violations${v.length ? ' — ' + v.join(', ') : ''}`);
+    if (hash === '') {
+      await page.goto(BASE + '/index.html#analyzer', { waitUntil: 'networkidle' });
+      await page.evaluate(t => { document.getElementById('leasePasteText').value = t; analyzePastedLease(); showLeaseRider(); }, LEASE);
+    }
+  }
 
   check(errors.length === 0, `${vp.name}: no console errors${errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''}`);
   await ctx.close();

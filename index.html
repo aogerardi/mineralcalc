@@ -125,7 +125,7 @@
   <div class="hero-inner">
     <div class="hero-copy">
       <h1>Know what your minerals are worth before you sign anything.</h1>
-      <p class="hero-sub">A free royalty calculator, lease analyzer and Oklahoma well lookup for mineral owners and the landmen who work with them. Every formula is on the page, and nothing you enter leaves your browser.</p>
+      <p class="hero-sub">A free royalty calculator, lease analyzer and Oklahoma well lookup for mineral owners and the landmen who work with them. Every formula is on the page, and your lease and your numbers never leave your browser.</p>
       <div class="hero-actions">
         <a href="#calculator" class="btn-cta">Run an estimate</a>
         <a href="#analyzer" class="btn-ghost" onclick="showView('analyzer'); return false;">Analyze a lease</a>
@@ -638,12 +638,12 @@
       <button class="btn-tbl-toggle" id="declineToggleBtn" onclick="toggleDeclineTable()" aria-expanded="false">Show the table</button>
     </div>
     <div class="decline-section-body" id="declineSectionBody">
-      <div class="tbl-scroll">
+      <div class="tbl-scroll" tabindex="0" role="region" aria-label="Year-by-year schedule">
         <table>
           <thead>
             <tr>
               <th scope="col">Year</th>
-              <th scope="col">Average daily production</th>
+              <th scope="col">Average daily production, all wells</th>
               <th scope="col">Gross royalty</th>
               <th scope="col">Net royalty</th>
               <th scope="col">Running total</th>
@@ -664,7 +664,7 @@
     </div>
     <button class="btn-tbl-toggle" id="sensExpandBtn" onclick="toggleSensRows()" aria-expanded="false">Show ±30–40% prices</button>
   </div>
-  <div class="tbl-scroll" style="margin-bottom:48px;">
+  <div class="tbl-scroll" style="margin-bottom:48px;" tabindex="0" role="region" aria-label="Royalty at other prices and royalty rates">
     <table><thead id="sensHead"></thead><tbody id="sensBody"></tbody></table>
   </div>
   </div>
@@ -741,7 +741,7 @@
             <div class="tip-box">What the buyer is offering for each net mineral acre. Total offer = this × your net mineral acres from the calculator.</div>
           </div>
         </div>
-        <input type="number" id="sellOffer" value="5000" min="0" step="100">
+        <input type="number" id="sellOffer" aria-label="Offer in dollars per net mineral acre" value="5000" min="0" step="100">
       </div>
       <div class="input-group">
         <div class="label-row">
@@ -751,7 +751,7 @@
           </div>
         </div>
         <div class="slide-row">
-          <input type="range" id="sellBuyerRate" min="6" max="25" value="15" step="1">
+          <input type="range" id="sellBuyerRate" aria-label="Buyer's discount rate, percent" min="6" max="25" value="15" step="1">
           <span class="slide-val" id="sellBuyerRateLabel">15%</span>
         </div>
       </div>
@@ -763,7 +763,7 @@
           </div>
         </div>
         <div class="slide-row">
-          <input type="range" id="sellDevRisk" min="0" max="100" value="50" step="5">
+          <input type="range" id="sellDevRisk" aria-label="Share of undrilled-well value buyers pay, percent" min="0" max="100" value="50" step="5">
           <span class="slide-val" id="sellDevRiskLabel">50%</span>
         </div>
       </div>
@@ -1194,7 +1194,7 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
   <article class="how">
     <header class="how-head">
       <h1>How MineralCalc is built</h1>
-      <p class="how-lead">MineralCalc is a static site: one HTML page, four small script files and two folders of data. There is no server, no account and no tracking. Every calculation runs in the visitor's browser, and a lease PDF never leaves their device.</p>
+      <p class="how-lead">MineralCalc is a static site: one HTML page, four small script files, a folder of Oklahoma well data and a price file. There is no server, no account and no tracking. Every calculation runs in the visitor's browser, and a lease PDF never leaves their device.</p>
     </header>
 
     <section class="how-sec">

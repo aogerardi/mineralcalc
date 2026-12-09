@@ -1192,3 +1192,20 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 .analyzer-feature p { font-size: 0.9rem; }
 .lease-drop-title { font-size: 1.15rem; }
 .lease-drop-icon { color: var(--amber); }
+
+/* Accessibility: WCAG AA contrast for white text on brass and small labels */
+:root { --brass-strong: #7A6140; }
+.btn-cta, .waitlist-input-row button, .mobile-result-bar button { background: var(--brass-strong); }
+.btn-cta:hover, .waitlist-input-row button:hover { background: #6B5433; }
+.acre-chip { color: #6B5433; }
+.twp-cell { color: #5A4A33; }
+.twp-cell.lv2 { color: #4A3D2A; }
+.twp-cell.lv3 { background: #C2A473; color: #2E2518; }
+.twp-cell.lv4 { background: #6E5532; color: #fff; }
+.twp-key.lv3 { background: #C2A473; } .twp-key.lv4 { background: #6E5532; }
+.sev-table th:first-child, .wl-table th:first-child { color: var(--muted); }
+.sev-table td:first-child { color: #6B5433; }
+/* Tinted panels darken the small-text tones so they keep AA contrast */
+.royalty-callout, .wl-permits, .ok-newwell-row, .bonus-note, .analyzer-note, .twp-side { --dim: #6B5A42; --amber-text: #6B5433; }
+.dcalc-tab { color: var(--muted); }
+#b-combined { color: var(--brass-strong) !important; }
