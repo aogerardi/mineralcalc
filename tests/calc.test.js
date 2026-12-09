@@ -172,3 +172,40 @@ test('decline from production history regression', () => {
   close(C.annualDeclineFromHistory(rates).annual, 50, 1e-9);
   assert.equal(C.annualDeclineFromHistory([1000]), null);
 });
+
+test('hold vs sell: selling compounds the offer', () => {
+  const v = C.holdVsSell(sc({}), 100000, { years: 10, investRate: 4 });
+  close(v.rows[0].sell, 100000);
+  close(v.rows[10].sell, 100000 * Math.pow(1.04, 10));
+  assert.equal(v.rows.length, 11);
+});
+
+test('hold vs sell: at 0% return, cash collected equals cumulative royalty', () => {
+  const s = sc({});
+  const v = C.holdVsSell(s, 1, { years: 10, investRate: 0 });
+  const p = C.project(s, 10);
+  close(v.rows[10].collected, p.cumulative);
+  close(v.rows[3].collected, p.years.slice(0, 3).reduce((a, y) => a + y.netRoy, 0));
+});
+
+test('hold vs sell: today the hold side is worth exactly the value to the owner', () => {
+  const s = sc({});
+  const v = C.holdVsSell(s, 1, { years: 5 });
+  const owner = C.sellOrHold(s, 1).ownerValue;
+  close(v.rows[0].hold, owner);
+  close(v.rows[0].collected, 0);
+});
+
+test('hold vs sell: break-even year is the first year collected cash passes the invested offer', () => {
+  const s = sc({ declineRate: 0, okNewWell: false });       // flat royalty, easy to reason about
+  const annual = C.run(s).annualNetYear1;
+  const v = C.holdVsSell(s, annual * 3.5, { years: 10, investRate: 0 });
+  assert.equal(v.breakEvenYear, 4);
+  assert.equal(C.holdVsSell(s, annual * 100, { years: 10, investRate: 4 }).breakEvenYear, null);
+});
+
+test('hold vs sell: the remaining value shrinks to zero at the end of the royalty life', () => {
+  const v = C.holdVsSell(sc({}), 1, { years: 40 });
+  close(v.rows[40].remaining, 0);
+  assert.ok(v.rows[10].remaining < v.rows[1].remaining);
+});

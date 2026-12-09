@@ -45,6 +45,8 @@ for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet
   await page.goto(BASE + '/index.html', { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
+  const hvs = await page.textContent('#hvsSummary');
+  check(/Holding|Selling/.test(hvs), `${vp.name}: hold-vs-sell comparison renders`);
   const monthly = await page.textContent('#r-monthly');
   check(/^\$\d/.test(monthly.trim()), `${vp.name}: calculator shows a monthly royalty (${monthly.trim()})`);
 

@@ -1137,3 +1137,40 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 .royalty-callout, .wl-permits, .ok-newwell-row, .bonus-note, .analyzer-note, .twp-side { --dim: #6B5A42; --amber-text: #6B5433; }
 .dcalc-tab { color: var(--muted); }
 #b-combined { color: var(--brass-strong) !important; }
+
+/* ----- Sell or hold: optional buyer estimate ----- */
+.check-row { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--ink); }
+.check-row input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--nav-bg); flex-shrink: 0; }
+.check-hint { display: block; font-size: 0.8rem; font-weight: 400; color: var(--dim); margin-top: 2px; }
+.sub-inputs { padding-left: 26px; border-left: 2px solid var(--rule); margin-left: 7px; }
+#sellGrid.no-buyer .sub-inputs, #sellGrid.no-buyer .buyer-only { display: none; }
+
+/* ----- Hold vs sell over time ----- */
+.hvs-panel { margin-top: 24px; }
+.hvs-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: 28px; align-items: start; margin-bottom: 8px; }
+.hvs-title { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+.hvs-sub { font-size: 0.88rem; color: var(--muted); line-height: 1.6; max-width: 40em; }
+.hvs-controls .input-group { margin-bottom: 12px; }
+.hvs-summary { margin: 6px 0 18px; font-size: 0.95rem; line-height: 1.65; color: var(--ink); max-width: 60em; }
+.hvs-summary p + p { margin-top: 6px; }
+.hvs-math { font-size: 0.84rem; color: var(--muted); }
+.hvs-chart { margin-bottom: 20px; }
+.hvs-line { fill: none; stroke-width: 2.4; stroke-linejoin: round; }
+.hvs-sell { stroke: var(--amber); }
+.hvs-cash { stroke: var(--nav-bg); }
+.hvs-total { stroke: var(--nav-bg); stroke-dasharray: 6 5; stroke-width: 1.8; opacity: 0.75; }
+.hvs-be { stroke: var(--nav-bg); stroke-dasharray: 2 4; stroke-width: 1.2; }
+.hvs-be-label { fill: var(--nav-bg); font-weight: 600; }
+.hvs-cursor { stroke: var(--border-dark); stroke-width: 1; }
+.hvs-key-sell { background: var(--amber); height: 3px; }
+.hvs-key-cash { background: var(--nav-bg); height: 3px; }
+.hvs-key-total { height: 0; border-top: 2px dashed var(--nav-bg); opacity: 0.75; }
+.hvs-table { width: 100%; }
+.hvs-table td:first-child { font-weight: 600; }
+.hvs-ahead { color: var(--green-2); font-weight: 600; }
+.hvs-be-row td { background: var(--amber-dim); }
+.hvs-note { font-size: 0.8rem; color: var(--dim); margin-top: 12px; line-height: 1.6; }
+@media (max-width: 920px) { .hvs-head { grid-template-columns: 1fr; gap: 10px; } }
+.ic-item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.ic-item .ic-key { margin-right: 0; }
+@media (max-width: 480px) { .ic-item { white-space: normal; } }

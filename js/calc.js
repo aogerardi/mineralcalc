@@ -220,8 +220,10 @@
      An offer is then compared with that value and with the owner's own value at
      the owner's discount rate. Buyers discount steeper than owners and haircut
      undeveloped wells; that gap is the buyer's margin. */
+  const VALUE_YEARS = 40;   // royalty life used to value minerals (sell-or-hold, hold vs sell)
+
   function sellOrHold(s, offerPerNMA, opts = {}) {
-    const years = opts.years ?? 30;
+    const years = opts.years ?? VALUE_YEARS;
     const buyerRate = opts.buyerRate ?? 15;
     const ownerRate = opts.ownerRate ?? s.discountRate;
     const devRisk = opts.devRisk ?? 0.5;            // share of planned-well value a buyer pays for
@@ -251,6 +253,48 @@
     };
   }
 
+  /* ----- Hold vs. sell over time -----
+     Two ways to be positioned t years from now:
+       sell  — take the offer today and invest it at r:   offer × (1 + r)^t
+       hold  — keep the minerals; every royalty check is invested at the same r
+               as it arrives (mid-month), so both sides earn the same return.
+     The hold side is reported two ways: the cash collected so far (with its
+     growth), and that cash plus what the minerals still produce after year t,
+     valued at the owner's discount rate. Before income taxes. */
+  function holdVsSell(s, offer, opts = {}) {
+    const years = Math.max(1, Math.round(opts.years ?? 20));
+    const r = (opts.investRate ?? 4) / 100;
+    const d = (opts.ownerRate ?? s.discountRate) / 100;
+    const life = Math.max(years, opts.valueYears ?? VALUE_YEARS);
+    const months = project(s, life).months;
+    const g = Math.pow(1 + r, 1 / 12), dm = Math.pow(1 + d, 1 / 12);
+    // FV of each check at month boundaries, accumulated forward
+    const rows = [];
+    let collected = 0;                       // value at the current boundary
+    // remaining value at boundary T (months) = Σ_{m≥T} n_m / dm^(m + 0.5 − T)
+    const remainingAt = T => {
+      let v = 0;
+      for (let m = T; m < months.length; m++) v += months[m] / Math.pow(dm, m + 0.5 - T);
+      return v;
+    };
+    for (let t = 0; t <= years; t++) {
+      if (t > 0) {
+        for (let m = (t - 1) * 12; m < t * 12; m++) collected = collected * g + months[m] * Math.pow(g, 0.5);
+      }
+      const sell = offer * Math.pow(1 + r, t);
+      const remaining = remainingAt(t * 12);
+      rows.push({ year: t, sell, collected, remaining, hold: collected + remaining });
+    }
+    const firstAhead = rows.find(x => x.year > 0 && x.collected >= x.sell);
+    const totalAhead = rows.find(x => x.hold >= x.sell);
+    return {
+      rows, years, investRate: r * 100, ownerRate: d * 100,
+      breakEvenYear: firstAhead ? firstAhead.year : null,         // cash collected passes sell-and-invest
+      holdAheadOnTotal: !!totalAhead,                              // hold incl. remaining minerals ever ahead
+      end: rows[rows.length - 1],
+    };
+  }
+
   /* ----- Decline-rate helpers (decline calculator tabs) ----- */
   function annualDeclineFromIP(ip, end, method) {
     if (!(ip > 0) || !(end >= 0) || end >= ip) return null;
@@ -275,7 +319,7 @@
     DAYS_PER_YEAR, OK_LATE_RATE, OK_TIER_MONTHS, SENS_ROWS, SENS_COLS,
     declineParams, hypCum, declineFactorAt, declineCumAt,
     okTiered, effectivePrice, royaltyDecimal, ppdFactor, cohorts,
-    project, run, sensitivity, bonusComparison, impliedDecimal, sellOrHold,
+    project, run, sensitivity, bonusComparison, impliedDecimal, sellOrHold, holdVsSell, VALUE_YEARS,
     annualDeclineFromIP, annualDeclineFromHistory,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

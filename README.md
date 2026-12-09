@@ -15,7 +15,7 @@ When a landman calls with a lease offer, most mineral owners have no quick way t
 | **Oklahoma well lookup** | Enter a section-township-range to see the wells and permits on record with the Corporation Commission, calibrate the calculator to real initial test rates, and browse the whole township on a 36-section map. |
 | **Planned wells** | Add wells that come online in later years, or add a section's pending permits in one click. Each well gets its own 36-month Oklahoma tax tier. |
 | **Lease Analyzer** | Reads a lease PDF on the device (pdf.js, with tesseract.js OCR for scanned county records), extracts the royalty, term, acreage and legal description, reviews ten clauses that most often cost owners money, and drafts a sample rider with the changes to ask for. |
-| **Lease, sell or hold** | Compares a lease bonus with the royalty it trades away, and a cash offer for the minerals with what a buyer can justify and what the minerals are worth to the owner. |
+| **Lease, sell or hold** | Compares a lease bonus with the royalty it trades away, and a cash offer for the minerals with what the minerals are worth to the owner (and, optionally, what a buyer can justify). A year-by-year chart shows holding against selling and investing the cash at an adjustable return, and the year holding pulls ahead. |
 | **Check verifier** | Works back from a royalty check to the decimal it implies and compares it with the lease terms. |
 | **Reports** | Shareable links, browser-saved scenarios, and one- or two-page PDF reports. |
 

@@ -743,31 +743,37 @@
         </div>
         <input type="number" id="sellOffer" aria-label="Offer in dollars per net mineral acre" value="5000" min="0" step="100">
       </div>
-      <div class="input-group">
-        <div class="label-row">
-          Buyer's discount rate
-          <div class="tip-wrap"><span class="tip-icon">?</span>
-            <div class="tip-box">The return a buyer needs. Mineral buyers commonly price producing royalties at roughly 10–18% depending on size, quality and interest rates; a higher rate means a lower offer. Ask the buyer what they used.</div>
+      <label class="check-row">
+        <input type="checkbox" id="sellBuyerOn" checked>
+        <span>Estimate what a buyer can justify<span class="check-hint">Models the buyer's side of the deal: their discount rate and how much they pay for wells not drilled yet.</span></span>
+      </label>
+      <div id="sellBuyerInputs" class="sub-inputs">
+        <div class="input-group">
+          <div class="label-row">
+            Buyer's discount rate
+            <div class="tip-wrap"><span class="tip-icon">?</span>
+              <div class="tip-box">The return a buyer needs. Mineral buyers commonly price producing royalties at roughly 10–18% depending on size, quality and interest rates; a higher rate means a lower offer. Ask the buyer what they used.</div>
+            </div>
+          </div>
+          <div class="slide-row">
+            <input type="range" id="sellBuyerRate" aria-label="Buyer's discount rate, percent" min="6" max="25" value="15" step="1">
+            <span class="slide-val" id="sellBuyerRateLabel">15%</span>
           </div>
         </div>
-        <div class="slide-row">
-          <input type="range" id="sellBuyerRate" aria-label="Buyer's discount rate, percent" min="6" max="25" value="15" step="1">
-          <span class="slide-val" id="sellBuyerRateLabel">15%</span>
-        </div>
-      </div>
-      <div class="input-group">
-        <div class="label-row">
-          Credit buyers give wells not yet drilled
-          <div class="tip-wrap"><span class="tip-icon">?</span>
-            <div class="tip-box">Buyers pay full value for wells already producing and only part of the value of wells that are permitted or planned, because those may be delayed or never drilled. 0% means they pay nothing for undrilled wells.</div>
+        <div class="input-group">
+          <div class="label-row">
+            Credit buyers give wells not yet drilled
+            <div class="tip-wrap"><span class="tip-icon">?</span>
+              <div class="tip-box">Buyers pay full value for wells already producing and only part of the value of wells that are permitted or planned, because those may be delayed or never drilled. 0% means they pay nothing for undrilled wells.</div>
+            </div>
+          </div>
+          <div class="slide-row">
+            <input type="range" id="sellDevRisk" aria-label="Share of undrilled-well value buyers pay, percent" min="0" max="100" value="50" step="5">
+            <span class="slide-val" id="sellDevRiskLabel">50%</span>
           </div>
         </div>
-        <div class="slide-row">
-          <input type="range" id="sellDevRisk" aria-label="Share of undrilled-well value buyers pay, percent" min="0" max="100" value="50" step="5">
-          <span class="slide-val" id="sellDevRiskLabel">50%</span>
-        </div>
       </div>
-      <div class="bonus-note" id="sellNote">Values 30 years of royalty from the calculator above, including any wells still to be drilled. Your own value uses your discount rate.</div>
+      <div class="bonus-note" id="sellNote">Values 40 years of royalty from the calculator above, including any wells still to be drilled. Your own value uses your discount rate.</div>
     </div>
 
     <div class="panel">
@@ -779,16 +785,56 @@
       </div>
       <div class="sell-bars" id="sellBars" aria-hidden="true"></div>
       <div class="bonus-rows">
-        <div class="bonus-row"><span>Producing wells, at the buyer's rate</span><span id="s-pdp">—</span></div>
-        <div class="bonus-row"><span>Wells still to be drilled, at the buyer's rate and credit</span><span id="s-dev">—</span></div>
-        <div class="bonus-row"><span>What a buyer can justify paying</span><span id="s-buyer">—</span></div>
+        <div class="bonus-row buyer-only"><span>Producing wells, at the buyer's rate</span><span id="s-pdp">—</span></div>
+        <div class="bonus-row buyer-only"><span>Wells still to be drilled, at the buyer's rate and credit</span><span id="s-dev">—</span></div>
+        <div class="bonus-row buyer-only"><span>What a buyer can justify paying</span><span id="s-buyer">—</span></div>
         <div class="bonus-row"><span>Value to you, at your <span id="s-ownerRate">10</span>% rate</span><span id="s-owner">—</span></div>
         <div class="bonus-row"><span>Offer as months of current royalty</span><span id="s-months">—</span></div>
-        <div class="bonus-row"><span>Royalty over 30 years, not discounted</span><span id="s-undisc">—</span></div>
+        <div class="bonus-row"><span>Royalty over 40 years, not discounted</span><span id="s-undisc">—</span></div>
       </div>
       <div class="bonus-verdict" id="sellVerdict">Enter an offer to compare it.</div>
     </div>
   </div>
+
+  <div class="panel hvs-panel" id="holdVsSell">
+    <div class="hvs-head">
+      <div>
+        <h4 class="hvs-title">Hold or sell, year by year</h4>
+        <p class="hvs-sub">Selling: the offer invested today. Holding: each royalty check invested at the same return as it arrives. Before income taxes.</p>
+      </div>
+      <div class="hvs-controls">
+        <div class="input-group">
+          <div class="label-row">
+            Return on invested cash
+            <div class="tip-wrap"><span class="tip-icon">?</span>
+              <div class="tip-box">What the sale proceeds, and the royalty checks if you hold, would earn invested. About 4% is a Treasury or CD-like return; 7–10% is closer to long-run stock returns, with more risk.</div>
+            </div>
+          </div>
+          <div class="slide-row">
+            <input type="range" id="hvsRate" min="0" max="10" value="4" step="0.5" aria-label="Return on invested cash, percent">
+            <span class="slide-val" id="hvsRateLabel">4%</span>
+          </div>
+        </div>
+        <div class="input-group">
+          <div class="label-row">Years to compare</div>
+          <div class="slide-row">
+            <input type="range" id="hvsYears" min="5" max="40" value="20" step="1" aria-label="Years to compare">
+            <span class="slide-val" id="hvsYearsLabel">20</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hvs-summary" id="hvsSummary"></div>
+    <div class="income-chart hvs-chart" id="hvsChart"></div>
+    <div class="tbl-scroll" tabindex="0" role="region" aria-label="Hold or sell at selected years">
+      <table class="hvs-table">
+        <thead><tr><th scope="col">Year</th><th scope="col">Sell and invest</th><th scope="col">Hold: checks collected, invested</th><th scope="col">Hold: plus what the minerals are still worth</th></tr></thead>
+        <tbody id="hvsBody"></tbody>
+      </table>
+    </div>
+    <p class="hvs-note">A sale of minerals is usually taxed as a capital gain and royalties as ordinary income, so after-tax results can differ. The "still worth" line values the royalty left after that year at your <span id="hvsOwnerRate">10</span>% discount rate.</p>
+  </div>
+</div>
 </section>
 
 <!-- ===== FAQ ===== -->

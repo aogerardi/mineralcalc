@@ -227,7 +227,7 @@ function renderDeclineChart(schedule) {
   const line = schedule.map((y, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${yC(y.cumulative).toFixed(1)}`).join(' ');
   const dots = schedule.map((y, i) => `<circle cx="${x(i)}" cy="${yC(y.cumulative)}" r="2.5" class="ic-dot"/>`).join('');
   el.innerHTML = `
-    <div class="ic-legend"><span class="ic-key ic-key-bar"></span>Net royalty that year <span class="ic-key ic-key-line"></span>Running total</div>
+    <div class="ic-legend"><span class="ic-item"><span class="ic-key ic-key-bar"></span>Net royalty that year</span><span class="ic-item"><span class="ic-key ic-key-line"></span>Running total</span></div>
     <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Net royalty by year over ${n} years, totaling ${fmt(maxCum)}">
       ${g}${bars}<path d="${line}" class="ic-line"/>${dots}
       <text x="${pad.l + iw / 2}" y="${H - 0}" class="ic-axis" text-anchor="middle" dy="-0.2em"></text>
@@ -255,7 +255,7 @@ function renderDeclineChart(schedule) {
 let chartResizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(chartResizeTimer);
-  chartResizeTimer = setTimeout(() => { if (validate()) renderDeclineChart(runCalc().schedule); }, 150);
+  chartResizeTimer = setTimeout(() => { if (validate()) { const r = runCalc(); renderDeclineChart(r.schedule); updateSell(r); } }, 150);
 });
 
 /* ===== HERO PLAT =====
@@ -355,12 +355,117 @@ function removeFutureWell(i) {
   renderFutureWells(); update();
 }
 
+/* ===== HOLD VS SELL OVER TIME =====
+   Selling: the offer invested today. Holding: each check invested as it
+   arrives at the same return, plus what the minerals still have left in them.
+   Engine: MCCalc.holdVsSell (js/calc.js). */
+function renderHoldVsSell(offer) {
+  const el = $('hvsChart');
+  if (!el) return;
+  const rate = parseFloat($('hvsRate').value) || 0;
+  const years = parseInt($('hvsYears').value, 10) || 20;
+  set('hvsRateLabel', rate + '%');
+  set('hvsYearsLabel', years);
+  set('hvsOwnerRate', S.discountRate);
+  if (!(offer > 0)) {
+    $('hvsSummary').innerHTML = 'Enter an offer above to compare holding with selling.';
+    el.innerHTML = ''; $('hvsBody').innerHTML = '';
+    return;
+  }
+  const h = MCCalc.holdVsSell(S, offer, { years, investRate: rate });
+  const e = h.end;
+
+  // Summary with the numbers behind it
+  let call;
+  if (h.breakEvenYear) {
+    call = `<b>Holding pulls ahead in year ${h.breakEvenYear}.</b> From then on, the royalty you have collected is worth more than the invested sale proceeds, before counting the minerals you still own.`;
+  } else if (e.hold >= e.sell) {
+    call = `<b>Selling stays ahead on cash for all ${years} years</b>, but counting what the minerals are still worth, holding comes out ${fmt(e.hold - e.sell)} ahead in year ${years}.`;
+  } else {
+    call = `<b>Selling comes out ahead</b> over ${years} years at a ${rate}% return, by ${fmt(e.sell - e.hold)}, even counting what the minerals are still worth.`;
+  }
+  $('hvsSummary').innerHTML = `<p>${call}</p>
+    <p class="hvs-math">Sell: ${fmt(offer)} × (1 + ${rate}%)<sup>${years}</sup> = <b>${fmt(e.sell)}</b> in year ${years}.
+    Hold: checks invested at ${rate}% = <b>${fmt(e.collected)}</b>${e.remaining >= 1
+      ? `, plus <b>${fmt(e.remaining)}</b> of royalty still to come, valued at your ${S.discountRate}% rate.`
+      : `, with the full ${MCCalc.VALUE_YEARS}-year royalty life counted.`}</p>`;
+
+  // Chart: three lines on one scale
+  const rows = h.rows;
+  const W = Math.max(320, el.clientWidth || 900), H = W < 560 ? 240 : 290;
+  const pad = { l: W < 560 ? 50 : 68, r: 18, t: 16, b: 34 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const maxV = Math.max(...rows.map(x => Math.max(x.sell, x.hold))) || 1;
+  const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
+  const top = nice(maxV);
+  const x = t => pad.l + (t / years) * iw;
+  const y = v => pad.t + ih - (v / top) * ih;
+  const money = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e3 ? '$' + Math.round(v / 1e3) + 'K' : '$' + Math.round(v);
+  let g = '';
+  for (let k = 0; k <= 4; k++) {
+    const v = top * k / 4;
+    g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" class="ic-grid"/><text x="${pad.l - 8}" y="${y(v) + 4}" class="ic-axis" text-anchor="end">${money(v)}</text>`;
+  }
+  const step = years > 20 ? 5 : years > 10 ? 2 : 1;
+  for (let t = 0; t <= years; t += step) g += `<text x="${x(t)}" y="${H - 12}" class="ic-axis" text-anchor="middle">${t === 0 ? 'Today' : t}</text>`;
+  const path = key => rows.map((r0, i) => `${i ? 'L' : 'M'}${x(r0.year).toFixed(1)},${y(r0[key]).toFixed(1)}`).join(' ');
+  let be = '';
+  if (h.breakEvenYear) {
+    const bx = x(h.breakEvenYear);
+    be = `<line x1="${bx}" x2="${bx}" y1="${pad.t}" y2="${pad.t + ih}" class="hvs-be"/>` +
+         `<text x="${bx + 6}" y="${pad.t + 12}" class="ic-axis hvs-be-label">Holding pulls ahead, year ${h.breakEvenYear}</text>`;
+  }
+  const cols = rows.map((r0, i) => {
+    const cx = x(r0.year), w = iw / years;
+    return `<rect x="${cx - w / 2}" y="${pad.t}" width="${w}" height="${ih}" class="ic-hit hvs-col" data-i="${i}"/>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="ic-legend">
+      <span class="ic-item"><span class="ic-key hvs-key-sell"></span>Sell and invest</span>
+      <span class="ic-item"><span class="ic-key hvs-key-cash"></span>Hold: checks collected, invested</span>
+      <span class="ic-item"><span class="ic-key hvs-key-total"></span>Hold: plus what the minerals are still worth</span>
+    </div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Over ${years} years at ${rate}%: selling grows to ${fmt(e.sell)}; holding collects ${fmt(e.collected)} with ${fmt(e.remaining)} of royalty still to come.">
+      ${g}${be}
+      <path d="${path('hold')}" class="hvs-line hvs-total"/>
+      <path d="${path('collected')}" class="hvs-line hvs-cash"/>
+      <path d="${path('sell')}" class="hvs-line hvs-sell"/>
+      <line class="hvs-cursor" x1="0" x2="0" y1="${pad.t}" y2="${pad.t + ih}" visibility="hidden"/>
+      ${cols}
+    </svg>
+    <div class="ic-tip" id="hvsTip" hidden></div>`;
+  const tip = $('hvsTip'), cursor = el.querySelector('.hvs-cursor');
+  el.querySelectorAll('.hvs-col').forEach(c => {
+    const r0 = rows[+c.dataset.i];
+    const show = () => {
+      cursor.setAttribute('x1', x(r0.year)); cursor.setAttribute('x2', x(r0.year)); cursor.setAttribute('visibility', 'visible');
+      tip.hidden = false;
+      tip.innerHTML = `<b>${r0.year === 0 ? 'Today' : 'Year ' + r0.year}</b><span>Sell: ${fmt(r0.sell)}</span><span>Hold, collected: ${fmt(r0.collected)}</span><span>Hold, with minerals: ${fmt(r0.hold)}</span>`;
+      const left = (x(r0.year) / W) * el.clientWidth;
+      tip.style.left = Math.min(el.clientWidth - 190, Math.max(0, left - 95)) + 'px';
+    };
+    c.addEventListener('mouseenter', show);
+    c.addEventListener('click', show);
+  });
+  el.querySelector('svg').addEventListener('mouseleave', () => { tip.hidden = true; cursor.setAttribute('visibility', 'hidden'); });
+
+  // A few years in a table, for the record
+  const marks = [...new Set([1, 5, 10, 15, 20, 30, 40, h.breakEvenYear, years].filter(t => t && t <= years))].sort((a, b) => a - b);
+  $('hvsBody').innerHTML = marks.map(t => {
+    const r0 = rows[t];
+    const lead = r0.collected >= r0.sell ? ' class="hvs-ahead"' : '';
+    return `<tr${t === h.breakEvenYear ? ' class="hvs-be-row"' : ''}><td>${t}</td><td>${fmt(r0.sell)}</td><td${lead}>${fmt(r0.collected)}</td><td>${fmt(r0.hold)}</td></tr>`;
+  }).join('');
+}
+
 /* ===== SELL OR HOLD ===== */
 function updateSell(r) {
   if (!$('sellOffer')) return;
   const offerPerNMA = Math.max(0, parseFloat($('sellOffer').value) || 0);
   const buyerRate = parseFloat($('sellBuyerRate').value) || 15;
   const devRisk = (parseFloat($('sellDevRisk').value) || 0) / 100;
+  const buyerOn = $('sellBuyerOn') ? $('sellBuyerOn').checked : true;
+  $('sellGrid').classList.toggle('no-buyer', !buyerOn);
   set('sellBuyerRateLabel', buyerRate + '%');
   set('sellDevRiskLabel', Math.round(devRisk * 100) + '%');
   const v = MCCalc.sellOrHold(S, offerPerNMA, { buyerRate, devRisk });
@@ -374,18 +479,20 @@ function updateSell(r) {
   set('s-months', v.monthsOfIncome > 0 ? v.monthsOfIncome.toFixed(0) + ' months' : '—');
   set('s-undisc', fmt(v.undiscounted));
   // Bars on one scale: the offer against the buyer's value and the owner's value
-  const top = Math.max(v.offer, v.buyerValue, v.ownerValue) || 1;
+  const top = Math.max(v.offer, buyerOn ? v.buyerValue : 0, v.ownerValue) || 1;
   const bar = (label, val, cls) => `<div class="sb-row"><span class="sb-label">${label}</span>` +
     `<span class="sb-track"><span class="sb-fill ${cls}" style="width:${(val / top * 100).toFixed(1)}%"></span></span><span class="sb-val">${fmt(val)}</span></div>`;
-  $('sellBars').innerHTML = bar('Offer', v.offer, 'sb-offer') + bar('Buyer can justify', v.buyerValue, 'sb-buyer') + bar('Value to you', v.ownerValue, 'sb-owner');
+  $('sellBars').innerHTML = bar('Offer', v.offer, 'sb-offer') + (buyerOn ? bar('Buyer can justify', v.buyerValue, 'sb-buyer') : '') + bar('Value to you', v.ownerValue, 'sb-owner');
   const pctOwner = Math.round(v.offerToOwner * 100), pctBuyer = Math.round(v.offerToBuyer * 100);
   let verdict;
   if (v.verdict === 'none') verdict = 'Complete the calculator above to compare an offer.';
+  else if (!buyerOn && v.verdict !== 'sell') verdict = `The offer is <b>${pctOwner}% of what the minerals are worth to you</b> at a ${S.discountRate}% rate, so holding is worth ${fmt(v.ownerValue - v.offer)} more on these assumptions. The chart below shows when holding pulls ahead if you invested the sale proceeds instead.`;
   else if (v.verdict === 'sell') verdict = `The offer is <b>${pctOwner}% of what the minerals are worth to you</b> at a ${S.discountRate}% rate. Taking it trades future royalty for cash at a price at or above your own valuation, and moves the price and development risk to the buyer.`;
   else if (v.verdict === 'fair' && v.offer >= v.buyerValue) verdict = `The offer is <b>above what a buyer can justify</b> on these numbers (${pctBuyer}%) and <b>${pctOwner}% of the value to you</b>. A buyer paying more than the math supports usually expects more production, higher prices or more drilling than you entered. Find out what they know before deciding.`;
   else if (v.verdict === 'fair') verdict = `The offer is close to what a buyer can justify (<b>${pctBuyer}%</b>) and <b>${pctOwner}% of the value to you</b>. That gap is normal: buyers discount harder and pay less for wells not yet drilled. Whether to sell turns on whether you want cash now or the income stream, and how sure you are about future drilling.`;
   else verdict = `The offer is <b>${pctBuyer}% of what a buyer can justify</b> on these assumptions and ${pctOwner}% of the value to you. Ask the buyer which production, price and discount rate they used; a counteroffer near ${fmt(v.perNMA.buyer)}/NMA is supportable on these numbers.`;
   $('sellVerdict').innerHTML = verdict;
+  renderHoldVsSell(v.offer);
 }
 
 /* ===== TABLE / CHART TOGGLES ===== */
@@ -1241,7 +1348,10 @@ function resetDefaults() {
   S = { ...DEFAULTS, futureWells: [] };
   // Reset to the current market default (data/prices.json), not the hard-coded one
   S.commodityPrice = S.priceCustom = COMMODITY_DEFAULT_PRICE[S.commodity] || DEFAULTS.commodityPrice;
-  if ($('sellOffer')) { $('sellOffer').value = 5000; $('sellBuyerRate').value = 15; $('sellDevRisk').value = 50; }
+  if ($('sellOffer')) {
+    $('sellOffer').value = 5000; $('sellBuyerRate').value = 15; $('sellDevRisk').value = 50;
+    $('sellBuyerOn').checked = true; $('hvsRate').value = 4; $('hvsYears').value = 20;
+  }
   renderFutureWells();
   clearScenario();
   dismissRestoreNote();
@@ -1497,7 +1607,8 @@ function saveScenario() {
     const isDefault = Object.keys(DEFAULTS).every(k => same(S[k], DEFAULTS[k]))
       && !$('reportName').value.trim()
       && $('bonusPerNMA').value == 500 && $('bonusLeaseTerm').value == 3
-      && $('sellOffer').value == 5000 && $('sellBuyerRate').value == 15 && $('sellDevRisk').value == 50;
+      && $('sellOffer').value == 5000 && $('sellBuyerRate').value == 15 && $('sellDevRisk').value == 50
+      && $('sellBuyerOn').checked && $('hvsRate').value == 4 && $('hvsYears').value == 20;
     if (isDefault) { localStorage.removeItem('mc_scenario'); return; }
     localStorage.setItem('mc_scenario', JSON.stringify({
       ...S,
@@ -1505,6 +1616,7 @@ function saveScenario() {
       bonusPerNMA: $('bonusPerNMA').value,
       bonusLeaseTerm: $('bonusLeaseTerm').value,
       sellOffer: $('sellOffer').value, sellBuyerRate: $('sellBuyerRate').value, sellDevRisk: $('sellDevRisk').value,
+      sellBuyerOn: $('sellBuyerOn').checked, hvsRate: $('hvsRate').value, hvsYears: $('hvsYears').value,
     }));
   } catch {}
 }
@@ -1514,7 +1626,8 @@ function restoreScenario() {
   if (!saved || typeof saved !== 'object' || !(saved.grossAcres > 0)) return false;
   Object.keys(DEFAULTS).forEach(k => { if (saved[k] !== undefined) S[k] = saved[k]; });
   S.futureWells = parseFutureWells(saved.futureWells || []);
-  ['sellOffer', 'sellBuyerRate', 'sellDevRisk'].forEach(k => { if (saved[k] !== undefined && $(k)) $(k).value = saved[k]; });
+  ['sellOffer', 'sellBuyerRate', 'sellDevRisk', 'hvsRate', 'hvsYears'].forEach(k => { if (saved[k] !== undefined && $(k)) $(k).value = saved[k]; });
+  if (saved.sellBuyerOn !== undefined && $('sellBuyerOn')) $('sellBuyerOn').checked = !!saved.sellBuyerOn;
   if (typeof saved.reportName === 'string') $('reportName').value = saved.reportName.slice(0, 200);
   if (saved.bonusPerNMA !== undefined) $('bonusPerNMA').value = saved.bonusPerNMA;
   if (saved.bonusLeaseTerm !== undefined) $('bonusLeaseTerm').value = saved.bonusLeaseTerm;
@@ -2584,7 +2697,7 @@ document.addEventListener('DOMContentLoaded', () => {
   update();
   initMobileResultBar();
   lookupFromURL();
-  ['sellOffer', 'sellBuyerRate', 'sellDevRisk'].forEach(id => $(id) && $(id).addEventListener('input', () => {
+  ['sellOffer', 'sellBuyerRate', 'sellDevRisk', 'sellBuyerOn', 'hvsRate', 'hvsYears'].forEach(id => $(id) && $(id).addEventListener(id === 'sellBuyerOn' ? 'change' : 'input', () => {
     suppressSave = false;
     if (validate()) { updateSell(runCalc()); saveScenario(); }
   }));
