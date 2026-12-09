@@ -315,3 +315,25 @@ test('check stub: missing fields skip only the checks that need them', () => {
   const r = C.checkStub({ decimal: 0.0234375 }, { expectedDecimal: 0.0234375 });
   assert.deepEqual(r.checks.map(c => c.id), ['decimal']);
 });
+
+test('after tax: a sale pays capital-gains tax only on the gain over basis', () => {
+  const t = C.afterTax(400000, { capGains: 0.15, state: 0.045, basis: 300000 });
+  close(t.gain, 100000); close(t.fedGain, 15000); close(t.stateGain, 4500); close(t.netProceeds, 380500);
+  close(C.afterTax(400000, { capGains: 0.15, state: 0.045, basis: 500000 }).saleTax, 0, 1e-12, 'no tax when sold below basis');
+  close(C.afterTax(400000, { capGains: 0.15, state: 0.045, stateGainsExempt: true }).stateGain, 0, 1e-12, "Oklahoma's capital gain deduction");
+});
+
+test('after tax: royalties are ordinary income less 15% depletion, plus state tax', () => {
+  const t = C.afterTax(0, { ordinary: 0.22, state: 0.045 });
+  close(t.royaltyFed, 0.22 * 0.85); close(t.royaltyRate, 0.22 * 0.85 + 0.045);
+  close(C.afterTax(0, { ordinary: 0.22, niit: true }).royaltyFed, (0.22 + 0.038) * 0.85);
+});
+
+test('hold vs sell after tax: both sides shrink by their own taxes', () => {
+  const s = sc({}), tax = { ordinary: 0.24, capGains: 0.15, state: 0.045, basis: 0 };
+  const pre = C.holdVsSell(s, 400000, { years: 10, investRate: 4 });
+  const post = C.holdVsSell(s, 400000, { years: 10, investRate: 4, tax });
+  const keep = 1 - C.afterTax(400000, tax).royaltyRate;
+  close(post.rows[10].collected, pre.rows[10].collected * keep, 1e-9);
+  close(post.rows[0].sell, 400000 - 400000 * 0.195, 1e-12);
+});

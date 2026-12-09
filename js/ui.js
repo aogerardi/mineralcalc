@@ -374,8 +374,17 @@ function renderHoldVsSell(offer) {
     el.innerHTML = ''; $('hvsBody').innerHTML = '';
     return;
   }
-  const h = MCCalc.holdVsSell(S, offer, { years, investRate: rate });
+  const taxOn = $('hvsTaxOn') && $('hvsTaxOn').checked;
+  if ($('hvsTaxInputs')) $('hvsTaxInputs').hidden = !taxOn;
+  set('hvsTaxSub', taxOn ? 'After the income taxes set below.' : 'Before income taxes.');
+  const tax = taxOn ? {
+    ordinary: (parseFloat($('hvsFed').value) || 0) / 100, capGains: (parseFloat($('hvsCg').value) || 0) / 100,
+    state: Math.min(15, Math.max(0, parseFloat($('hvsState').value) || 0)) / 100,
+    basis: Math.max(0, parseFloat($('hvsBasis').value) || 0), stateGainsExempt: $('hvsOk5').checked, niit: $('hvsNiit').checked,
+  } : null;
+  const h = MCCalc.holdVsSell(S, offer, { years, investRate: rate, tax });
   const e = h.end;
+  const tx = h.tax;
 
   // Summary with the numbers behind it
   let call;
@@ -386,9 +395,13 @@ function renderHoldVsSell(offer) {
   } else {
     call = `<b>Selling comes out ahead</b> over ${years} years at a ${rate}% return, by ${fmt(e.sell - e.hold)}, even counting what the minerals are still worth.`;
   }
-  $('hvsSummary').innerHTML = `<p>${call}</p>
-    <p class="hvs-math">Sell: ${fmt(offer)} × (1 + ${rate}%)<sup>${years}</sup> = <b>${fmt(e.sell)}</b> in year ${years}.
-    Hold: checks invested at ${rate}% = <b>${fmt(e.collected)}</b>${e.remaining >= 1
+  const taxLine = tx ? `<p class="hvs-math">After taxes, the sale nets <b>${fmt(tx.netProceeds)}</b>: ${tx.gain > 0
+      ? `${fmt(tx.fedGain)} federal tax on a ${fmt(tx.gain)} gain${tx.stateGain > 0 ? ` and ${fmt(tx.stateGain)} state tax` : $('hvsOk5').checked ? ', with no Oklahoma tax on the gain' : ''}`
+      : 'no tax, because the offer is not above your basis'}. Royalty checks keep <b>${((1 - tx.royaltyRate) * 100).toFixed(1)}%</b>:
+      ${(tx.royaltyFed * 100).toFixed(1)}% federal (your ${$('hvsFed').value}% bracket${tax.niit ? ' plus 3.8%' : ''} on the 85% left after depletion) and ${(tx.royaltyState * 100).toFixed(2).replace(/\.?0+$/, '')}% state.</p>` : '';
+  $('hvsSummary').innerHTML = `<p>${call}</p>${taxLine}
+    <p class="hvs-math">Sell: ${fmt(tx ? tx.netProceeds : offer)} × (1 + ${rate}%)<sup>${years}</sup> = <b>${fmt(e.sell)}</b> in year ${years}.
+    Hold: ${tx ? 'after-tax ' : ''}checks invested at ${rate}% = <b>${fmt(e.collected)}</b>${e.remaining >= 1
       ? `, plus <b>${fmt(e.remaining)}</b> of royalty still to come, valued at your ${S.discountRate}% rate.`
       : `, with the full ${MCCalc.VALUE_YEARS}-year royalty life counted.`}</p>`;
 
@@ -1543,6 +1556,7 @@ function resetDefaults() {
     $('sellOffer').value = 5000; $('sellBuyerRate').value = 15; $('sellDevRisk').value = 50;
     $('sellBuyerOn').checked = true; $('hvsRate').value = 4; $('hvsYears').value = 20;
     poolOpts = POOL_DEFAULTS.map(o => ({ ...o })); $('poolPartOn').checked = true; $('poolWellCost').value = 9000000; $('poolOpCost').value = 20;
+    $('hvsTaxOn').checked = false; $('hvsFed').value = 22; $('hvsCg').value = 15; $('hvsState').value = 4.5; $('hvsBasis').value = 0; $('hvsOk5').checked = true; $('hvsNiit').checked = false;
     renderPoolOptions();
   }
   renderFutureWells();
@@ -1801,7 +1815,7 @@ function saveScenario() {
       && !$('reportName').value.trim()
       && $('bonusPerNMA').value == 500 && $('bonusLeaseTerm').value == 3
       && $('sellOffer').value == 5000 && $('sellBuyerRate').value == 15 && $('sellDevRisk').value == 50
-      && $('sellBuyerOn').checked && $('hvsRate').value == 4 && $('hvsYears').value == 20
+      && $('sellBuyerOn').checked && $('hvsRate').value == 4 && $('hvsYears').value == 20 && !$('hvsTaxOn').checked
       && JSON.stringify(poolOpts.map(o => [+o.bonus, String(o.roy)])) === JSON.stringify(POOL_DEFAULTS.map(o => [o.bonus, o.roy]))
       && $('poolPartOn').checked && $('poolWellCost').value == 9000000 && $('poolOpCost').value == 20;
     if (isDefault) { localStorage.removeItem('mc_scenario'); return; }
@@ -1813,6 +1827,8 @@ function saveScenario() {
       sellOffer: $('sellOffer').value, sellBuyerRate: $('sellBuyerRate').value, sellDevRisk: $('sellDevRisk').value,
       sellBuyerOn: $('sellBuyerOn').checked, hvsRate: $('hvsRate').value, hvsYears: $('hvsYears').value,
       poolOpts, poolPartOn: $('poolPartOn').checked, poolWellCost: $('poolWellCost').value, poolOpCost: $('poolOpCost').value,
+      hvsTaxOn: $('hvsTaxOn').checked, hvsFed: $('hvsFed').value, hvsCg: $('hvsCg').value, hvsState: $('hvsState').value,
+      hvsBasis: $('hvsBasis').value, hvsOk5: $('hvsOk5').checked, hvsNiit: $('hvsNiit').checked,
     }));
   } catch {}
 }
@@ -1827,7 +1843,8 @@ function restoreScenario() {
   if (Array.isArray(saved.poolOpts) && saved.poolOpts.length) poolOpts = saved.poolOpts.slice(0, POOL_MAX)
     .map(o => ({ bonus: String(o && o.bonus != null ? o.bonus : 0).slice(0, 12), roy: String(o && o.roy != null ? o.roy : '').slice(0, 12) }));
   if (saved.poolPartOn !== undefined && $('poolPartOn')) $('poolPartOn').checked = !!saved.poolPartOn;
-  ['poolWellCost', 'poolOpCost'].forEach(k => { if (saved[k] !== undefined && $(k)) $(k).value = saved[k]; });
+  ['poolWellCost', 'poolOpCost', 'hvsFed', 'hvsCg', 'hvsState', 'hvsBasis'].forEach(k => { if (saved[k] !== undefined && $(k)) $(k).value = saved[k]; });
+  ['hvsTaxOn', 'hvsOk5', 'hvsNiit'].forEach(k => { if (saved[k] !== undefined && $(k)) $(k).checked = !!saved[k]; });
   if (typeof saved.reportName === 'string') $('reportName').value = saved.reportName.slice(0, 200);
   if (saved.bonusPerNMA !== undefined) $('bonusPerNMA').value = saved.bonusPerNMA;
   if (saved.bonusLeaseTerm !== undefined) $('bonusLeaseTerm').value = saved.bonusLeaseTerm;
@@ -3017,7 +3034,7 @@ document.addEventListener('DOMContentLoaded', () => {
   update();
   initMobileResultBar();
   lookupFromURL();
-  ['sellOffer', 'sellBuyerRate', 'sellDevRisk', 'sellBuyerOn', 'hvsRate', 'hvsYears'].forEach(id => $(id) && $(id).addEventListener(id === 'sellBuyerOn' ? 'change' : 'input', () => {
+  ['sellOffer', 'sellBuyerRate', 'sellDevRisk', 'sellBuyerOn', 'hvsRate', 'hvsYears', 'hvsTaxOn', 'hvsFed', 'hvsCg', 'hvsState', 'hvsBasis', 'hvsOk5', 'hvsNiit'].forEach(id => $(id) && $(id).addEventListener(['sellBuyerOn', 'hvsTaxOn', 'hvsFed', 'hvsCg', 'hvsOk5', 'hvsNiit'].includes(id) ? 'change' : 'input', () => {
     suppressSave = false;
     if (validate()) { updateSell(runCalc()); saveScenario(); }
   }));

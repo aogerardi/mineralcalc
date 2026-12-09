@@ -866,7 +866,7 @@
     <div class="hvs-head">
       <div>
         <h4 class="hvs-title">Hold or sell, year by year</h4>
-        <p class="hvs-sub">Selling: the offer invested today. Holding: each royalty check invested at the same return as it arrives. Before income taxes.</p>
+        <p class="hvs-sub">Selling: the offer invested today. Holding: each royalty check invested at the same return as it arrives. <span id="hvsTaxSub">Before income taxes.</span></p>
       </div>
       <div class="hvs-controls">
         <div class="input-group">
@@ -890,6 +890,45 @@
         </div>
       </div>
     </div>
+    <div class="hvs-tax">
+      <label class="check-row">
+        <input type="checkbox" id="hvsTaxOn">
+        <span>Compare after income taxes
+          <span class="check-hint">Royalties are taxed as income every year; a sale is taxed once, as a capital gain.</span>
+        </span>
+      </label>
+      <div class="sub-inputs hvs-tax-inputs" id="hvsTaxInputs" hidden>
+        <div class="input-group">
+          <label for="hvsFed">Federal income tax bracket</label>
+          <select id="hvsFed"><option value="10">10%</option><option value="12">12%</option><option value="22" selected>22%</option><option value="24">24%</option><option value="32">32%</option><option value="35">35%</option><option value="37">37%</option></select>
+        </div>
+        <div class="input-group">
+          <label for="hvsCg">Federal rate on long-term capital gains</label>
+          <select id="hvsCg"><option value="0">0%</option><option value="15" selected>15%</option><option value="20">20%</option></select>
+        </div>
+        <div class="input-group">
+          <label for="hvsState">State income tax (%)</label>
+          <input type="number" id="hvsState" value="4.5" min="0" max="15" step="0.05">
+        </div>
+        <div class="input-group">
+          <label for="hvsBasis">Your basis in the minerals ($)</label>
+          <input type="number" id="hvsBasis" value="0" min="0" step="1000">
+          <span class="stub-hint">Inherited minerals usually take a basis equal to their value on the date of death, so a sale soon after inheriting can carry little taxable gain. Bought minerals: what you paid, less depletion you've taken.</span>
+        </div>
+        <label class="check-row hvs-tax-wide">
+          <input type="checkbox" id="hvsOk5" checked>
+          <span>Oklahoma minerals I've owned five years or more
+            <span class="check-hint">Oklahoma deducts the whole gain on Oklahoma property owned at least five years. The state is reviewing this deduction.</span>
+          </span>
+        </label>
+        <label class="check-row hvs-tax-wide">
+          <input type="checkbox" id="hvsNiit">
+          <span>The 3.8% net investment income tax applies to me
+            <span class="check-hint">It applies above $200,000 of income ($250,000 married filing jointly), to royalties and gains alike.</span>
+          </span>
+        </label>
+      </div>
+    </div>
     <div class="hvs-summary" id="hvsSummary"></div>
     <div class="income-chart hvs-chart" id="hvsChart"></div>
     <div class="tbl-scroll" tabindex="0" role="region" aria-label="Hold or sell at selected years">
@@ -898,7 +937,7 @@
         <tbody id="hvsBody"></tbody>
       </table>
     </div>
-    <p class="hvs-note">A sale of minerals is usually taxed as a capital gain and royalties as ordinary income, so after-tax results can differ. The "still worth" line values the royalty left after that year at your <span id="hvsOwnerRate">10</span>% discount rate.</p>
+    <p class="hvs-note">A sale of minerals is usually taxed as a capital gain and royalties as ordinary income; check "Compare after income taxes" to see the difference. Royalty owners deduct 15% percentage depletion (limited to 65% of taxable income, which this ignores). Estimates, not tax advice. The "still worth" line values the royalty left after that year at your <span id="hvsOwnerRate">10</span>% discount rate.</p>
   </div>
 </section>
 

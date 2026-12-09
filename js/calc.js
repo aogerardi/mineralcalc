@@ -350,6 +350,25 @@
     };
   }
 
+  /* ----- Income tax on a sale and on royalties -----
+     Federal: a sale is a long-term capital gain on (price − basis); royalties are
+     ordinary income, less 15% percentage depletion for royalty owners (the
+     limit of 65% of taxable income is not modeled). The 3.8% net investment
+     income tax applies to both above its income thresholds. State: one rate on
+     both, with Oklahoma's capital gain deduction (gains on Oklahoma property
+     owned five years or more) as an option. Inherited minerals usually take a
+     basis equal to their value at the date of death. */
+  function afterTax(offer, t) {
+    const niit = t.niit ? 0.038 : 0;
+    const depletion = t.depletion ?? 0.15;
+    const gain = Math.max(0, offer - Math.max(0, t.basis || 0));
+    const fedGain = ((t.capGains || 0) + niit) * gain;
+    const stateGain = t.stateGainsExempt ? 0 : (t.state || 0) * gain;
+    const royaltyFed = ((t.ordinary || 0) + niit) * (1 - depletion);
+    return { gain, fedGain, stateGain, saleTax: fedGain + stateGain, netProceeds: offer - fedGain - stateGain,
+             royaltyFed, royaltyState: t.state || 0, royaltyRate: royaltyFed + (t.state || 0), depletion };
+  }
+
   /* ----- Hold vs. sell over time -----
      Two ways to be positioned t years from now:
        sell  — take the offer today and invest it at r:   offer × (1 + r)^t
@@ -363,7 +382,12 @@
     const r = (opts.investRate ?? 4) / 100;
     const d = (opts.ownerRate ?? s.discountRate) / 100;
     const life = Math.max(years, opts.valueYears ?? VALUE_YEARS);
-    const months = project(s, life).months;
+    // After-tax view: the sale nets the offer less capital-gains tax, and each
+    // royalty check keeps (1 − royalty tax rate). Both sides then earn the same r.
+    const tx = opts.tax ? afterTax(offer, opts.tax) : null;
+    const keep = tx ? 1 - tx.royaltyRate : 1;
+    const proceeds = tx ? tx.netProceeds : offer;
+    const months = project(s, life).months.map(v => v * keep);
     const g = Math.pow(1 + r, 1 / 12), dm = Math.pow(1 + d, 1 / 12);
     // FV of each check at month boundaries, accumulated forward
     const rows = [];
@@ -378,14 +402,14 @@
       if (t > 0) {
         for (let m = (t - 1) * 12; m < t * 12; m++) collected = collected * g + months[m] * Math.pow(g, 0.5);
       }
-      const sell = offer * Math.pow(1 + r, t);
+      const sell = proceeds * Math.pow(1 + r, t);
       const remaining = remainingAt(t * 12);
       rows.push({ year: t, sell, collected, remaining, hold: collected + remaining });
     }
     const firstAhead = rows.find(x => x.year > 0 && x.collected >= x.sell);
     const totalAhead = rows.find(x => x.hold >= x.sell);
     return {
-      rows, years, investRate: r * 100, ownerRate: d * 100,
+      rows, years, investRate: r * 100, ownerRate: d * 100, tax: tx,
       breakEvenYear: firstAhead ? firstAhead.year : null,         // cash collected passes sell-and-invest
       holdAheadOnTotal: !!totalAhead,                              // hold incl. remaining minerals ever ahead
       end: rows[rows.length - 1],
@@ -416,7 +440,7 @@
     DAYS_PER_YEAR, OK_LATE_RATE, OK_TIER_MONTHS, SENS_ROWS, SENS_COLS,
     declineParams, hypCum, declineFactorAt, declineCumAt,
     okTiered, effectivePrice, royaltyDecimal, ppdFactor, cohorts,
-    project, run, sensitivity, bonusComparison, impliedDecimal, sellOrHold, holdVsSell, poolingElection, checkStub, VALUE_YEARS,
+    project, run, sensitivity, bonusComparison, impliedDecimal, sellOrHold, holdVsSell, poolingElection, checkStub, afterTax, VALUE_YEARS,
     annualDeclineFromIP, annualDeclineFromHistory,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

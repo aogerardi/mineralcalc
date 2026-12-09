@@ -1296,3 +1296,10 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 .cv-link { color: var(--brass-hi); text-underline-offset: 3px; }
 @media (max-width: 920px) { .stub-grid { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .stub-fields { grid-template-columns: 1fr; } }
+.hvs-tax { margin: 6px 0 14px; }
+.hvs-tax-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; margin-top: 6px; }
+.hvs-tax-inputs[hidden] { display: none; }
+.hvs-tax-inputs .input-group label { display: block; font-size: 0.86rem; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+.hvs-tax-inputs .stub-hint { margin: 6px 0 0; }
+.hvs-tax-wide { grid-column: 1 / -1; margin-bottom: 8px; }
+@media (max-width: 560px) { .hvs-tax-inputs { grid-template-columns: 1fr; } }
