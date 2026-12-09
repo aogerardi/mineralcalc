@@ -86,6 +86,18 @@ for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet
     }
   }
 
+  // Switching pages from the menu shows only that page: nothing from the home page may stay visible above it
+  await page.goto(BASE + '/index.html', { waitUntil: 'networkidle' });
+  for (const [view, link] of [['analyzer', '#nav-analyzer'], ['education', '#nav-edu'], ['how', '#nav-how']]) {
+    if (vp.mobile) await page.click('.nav-toggle');
+    await page.click(link);
+    const leak = await page.evaluate(v => [...document.querySelectorAll('body > *:not(nav):not(footer):not(script):not(dialog):not(#' + v + '-view)')]
+      .filter(e => e.offsetParent !== null && e.getBoundingClientRect().height > 0 && !e.classList.contains('skip-link') && !e.classList.contains('mobile-result-bar'))
+      .map(e => e.id || e.className), view);
+    check(leak.length === 0, `${vp.name}: ${view} page shows nothing from the home page${leak.length ? ' — visible: ' + leak.join(', ') : ''}`);
+    await page.click('.nav-logo');
+  }
+
   // Exchange demo: market renders, a sell-in offer comes back, tract wells expand, page passes the audit
   await page.goto(BASE + '/exchange/?nma=40&roy=.25&sec=18&twp=10&ns=N&rng=5&ew=W&county=grady.json#sell', { waitUntil: 'networkidle' });
   check(await page.locator('#mkt tr').count() === 5, `${vp.name}: Exchange lists 5 pools`);
