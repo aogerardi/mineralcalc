@@ -2449,7 +2449,8 @@ function renderWellLookup(parsed, wells, permits, nearby, countyName, idx) {
       </table>
     </div>
     <div class="wl-src">Rates are the operator-reported initial test on OCC Form 1002A — a well's best day, not its average. Use them to calibrate the IP rate and let the decline model carry it forward. Snapshot of OCC records dated ${esc(idx.updated)}; confirm current status at
-      <a href="https://oklahoma.gov/occ/divisions/oil-gas/database-search-imaged-documents/occ-well-data-finder.html" target="_blank" rel="noopener">OCC Well Data Finder ↗</a>.</div>`;
+      <a href="https://oklahoma.gov/occ/divisions/oil-gas/database-search-imaged-documents/occ-well-data-finder.html" target="_blank" rel="noopener">OCC Well Data Finder ↗</a>.
+      ${countyName ? `<a class="wl-county" href="county/${String(countyName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}/">See all of ${esc(titleCase(countyName))} County's activity</a>` : ''}</div>`;
 }
 
 function applyWellLookup(rate, commodity, wells, horizontal = false) {

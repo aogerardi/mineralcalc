@@ -25,6 +25,8 @@ const PAGES = [
   ['methodology', '/index.html#education'],
   ['how-its-built', '/index.html#how'],
   ['exchange', '/exchange/'],
+  ['counties', '/county/'],
+  ['county-grady', '/county/grady/'],
   ['legal', '/legal.html'],
   ['not-found', '/404.html'],
 ];

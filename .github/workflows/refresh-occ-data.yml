@@ -2,7 +2,7 @@ name: Refresh Oklahoma well data
 
 # Rebuilds data/ok/ from the OCC's published completion and intent-to-drill
 # workbooks and commits the result, so the lookup's "updated" date stays current
-# without anyone touching it. The OCC blocks cross-origin requests, so the site
+# without anyone touching it, then rebuilds the county pages and sitemap from it. The OCC blocks cross-origin requests, so the site
 # can't query it live; a monthly snapshot is the honest alternative.
 on:
   schedule:
@@ -12,6 +12,7 @@ on:
     paths:
       - '.github/workflows/refresh-occ-data.yml'
       - 'tools/build_occ_data.py'
+      - 'tools/build_county_pages.py'
 
 permissions:
   contents: write
@@ -31,12 +32,13 @@ jobs:
           python-version: '3.12'
       - run: pip install openpyxl
       - run: python tools/build_occ_data.py
+      - run: python tools/build_county_pages.py
       - name: Commit refreshed data
         run: |
-          if [ -z "$(git status --porcelain -- data/ok)" ]; then echo "No changes"; exit 0; fi
+          if [ -z "$(git status --porcelain -- data/ok county sitemap.xml)" ]; then echo "No changes"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/ok
+          git add data/ok county sitemap.xml
           git commit -m "Refresh Oklahoma well data from OCC ($(date -u +%Y-%m-%d))"
           git pull --rebase --autostash
           git push

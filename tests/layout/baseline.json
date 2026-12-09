@@ -55,6 +55,17 @@
   "h2  Why pools, not a ticker per tract",
   "h2  What's still unsolved"
  ],
+ "counties @ desktop": [
+  "h1  Oklahoma oil and gas activity by county"
+ ],
+ "county-grady @ desktop": [
+  "h1  Grady County oil and gas activity",
+  "h2  Completions by year",
+  "h2  Most active operators",
+  "h2  Formations in recent completions",
+  "h2  Sections with the most activity",
+  "h2  Own minerals in Grady County?"
+ ],
  "legal @ desktop": [
   "h1  Privacy Policy & Terms of Use",
   "h2  1 · Privacy Policy",
@@ -133,6 +144,17 @@
   "h2  How prices are set",
   "h2  Why pools, not a ticker per tract",
   "h2  What's still unsolved"
+ ],
+ "counties @ tablet": [
+  "h1  Oklahoma oil and gas activity by county"
+ ],
+ "county-grady @ tablet": [
+  "h1  Grady County oil and gas activity",
+  "h2  Completions by year",
+  "h2  Most active operators",
+  "h2  Formations in recent completions",
+  "h2  Sections with the most activity",
+  "h2  Own minerals in Grady County?"
  ],
  "legal @ tablet": [
   "h1  Privacy Policy & Terms of Use",
@@ -213,6 +235,17 @@
   "h2  Why pools, not a ticker per tract",
   "h2  What's still unsolved"
  ],
+ "counties @ phone": [
+  "h1  Oklahoma oil and gas activity by county"
+ ],
+ "county-grady @ phone": [
+  "h1  Grady County oil and gas activity",
+  "h2  Completions by year",
+  "h2  Most active operators",
+  "h2  Formations in recent completions",
+  "h2  Sections with the most activity",
+  "h2  Own minerals in Grady County?"
+ ],
  "legal @ phone": [
   "h1  Privacy Policy & Terms of Use",
   "h2  1 · Privacy Policy",
@@ -291,6 +324,17 @@
   "h2  How prices are set",
   "h2  Why pools, not a ticker per tract",
   "h2  What's still unsolved"
+ ],
+ "counties @ small-phone": [
+  "h1  Oklahoma oil and gas activity by county"
+ ],
+ "county-grady @ small-phone": [
+  "h1  Grady County oil and gas activity",
+  "h2  Completions by year",
+  "h2  Most active operators",
+  "h2  Formations in recent completions",
+  "h2  Sections with the most activity",
+  "h2  Own minerals in Grady County?"
  ],
  "legal @ small-phone": [
   "h1  Privacy Policy & Terms of Use",

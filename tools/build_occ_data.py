@@ -102,11 +102,15 @@ def year_of(val) -> int | None:
 
 
 def ymd(val) -> str | None:
+    """ISO date, or None for blanks, placeholders (1900) and typos dated after today
+    (the OCC workbooks carry a few completions dated 2102, 2103 and 2109)."""
+    today = dt.date.today().isoformat()
     if isinstance(val, dt.datetime):
-        return val.date().isoformat() if 1950 < val.year < 2100 else None
+        iso = val.date().isoformat()
+        return iso if 1950 < val.year < 2100 and iso <= today else None
     s = str(val or "").strip()
     if len(s) >= 10 and s[:4].isdigit() and s[4] == "-":
-        return s[:10] if s[:4] != "1900" else None
+        return s[:10] if s[:4] != "1900" and s[:10] <= today else None
     return None
 
 

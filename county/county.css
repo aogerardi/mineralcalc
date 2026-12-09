@@ -1,0 +1,57 @@
+/* County pages: same palette and type as the calculator, in a plain document layout. */
+:root { --nav: #1D3C2B; --amber: #A0845C; --amber-text: #6B5433; --bg: #F7F3EC; --card: #FFFDF8; --card2: #F0EBE0;
+        --ink: #23211C; --text: #2E2A22; --muted: #6B5A42; --rule: #E2DACB; --brass: #D6BE8F; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: 16px/1.65 'Inter', system-ui, sans-serif; }
+a { color: var(--amber-text); text-underline-offset: 3px; }
+.skip { position: absolute; left: -9999px; top: 8px; background: #fff; padding: 8px 12px; z-index: 10; }
+.skip:focus { left: 8px; }
+.top { background: var(--nav); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 32px; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; color: #F7F3EC; text-decoration: none; font: 700 1.2rem 'Playfair Display', serif; }
+.brand span { color: var(--brass); }
+.top nav { display: flex; gap: 22px; flex-wrap: wrap; }
+.top nav a { color: #B7CBBE; text-decoration: none; font-size: 0.92rem; font-weight: 500; }
+.top nav a:hover, .top nav a:focus-visible { color: #fff; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 48px 28px 64px; }
+.crumbs { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+h1 { font: 700 clamp(1.9rem, 4vw, 2.7rem)/1.15 'Playfair Display', serif; color: var(--ink); margin-bottom: 14px; }
+h2 { font: 700 1.35rem/1.3 'Playfair Display', serif; color: var(--ink); margin-bottom: 12px; }
+.lede { font-size: 1.05rem; color: var(--muted); max-width: 44em; margin-bottom: 28px; }
+section { margin-top: 40px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--rule); background: var(--card); }
+.stats > div { padding: 18px 18px 16px; border-left: 1px solid var(--rule); }
+.stats > div:first-child { border-left: 0; }
+.stats .n { display: block; font: 600 1.7rem/1.1 'IBM Plex Mono', monospace; color: var(--nav); }
+.stats .l { display: block; font-size: 0.84rem; color: var(--muted); margin-top: 6px; }
+.chart { width: 100%; height: auto; background: var(--card); border: 1px solid var(--rule); padding: 8px 6px 0; }
+.chart .bar { fill: var(--nav); } .chart .bar.part { fill: var(--amber); }
+.chart .val { font: 500 10px 'IBM Plex Mono', monospace; fill: var(--muted); text-anchor: middle; }
+.chart .yr { font: 500 11px 'Inter', sans-serif; fill: var(--muted); text-anchor: middle; }
+.note { font-size: 0.86rem; color: var(--muted); margin: 8px 0 12px; max-width: 46em; }
+.tbl { overflow-x: auto; position: relative; border: 1px solid var(--rule); background: var(--card); }
+.tbl:focus-visible { outline: 2px solid var(--nav); outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+th, td { padding: 9px 14px; text-align: right; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+thead th { background: var(--nav); color: var(--brass); font-size: 0.8rem; font-weight: 600; }
+th[scope="row"], thead th:first-child { text-align: left; }
+th[scope="row"] { font-weight: 500; color: var(--ink); white-space: normal; }
+td { font-family: 'IBM Plex Mono', monospace; font-size: 0.86rem; }
+td a { font-family: 'Inter', sans-serif; font-weight: 500; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.cta { background: var(--nav); color: #DCE6DE; padding: 28px 30px; }
+.cta h2 { color: #F7F3EC; }
+.cta p { max-width: 40em; margin-bottom: 18px; }
+.btn { display: inline-block; background: #7A6140; color: #fff; text-decoration: none; font-weight: 600; padding: 12px 22px; }
+.btn:hover { background: #6B5433; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.foot { border-top: 1px solid var(--rule); padding: 24px 28px 40px; max-width: 980px; margin: 0 auto; font-size: 0.85rem; color: var(--muted); }
+.foot p + p { margin-top: 6px; }
+@media (max-width: 720px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats > div:nth-child(3) { border-left: 0; }
+  .stats > div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+  .wrap { padding: 32px 18px 48px; }
+  .top { padding: 12px 18px; }
+}
+.brand img { margin-right: 8px; }
+@media (max-width: 720px) { .chart .val { display: none; } .chart .yr { font-size: 22px; } }

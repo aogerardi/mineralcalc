@@ -1328,3 +1328,4 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 .title-table td { font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; white-space: nowrap; }
 @media (max-width: 480px) { .title-start { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .title-table .title-dec { display: none; } .title-table th, .title-table td { padding: 7px 8px; } }
+.wl-county { display: inline-block; margin-top: 8px; font-weight: 600; }
