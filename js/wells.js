@@ -38,7 +38,50 @@
     return String(s || '').charAt(0) + String(s || '').slice(1).toLowerCase();
   }
 
-  const api = { parseSTR, median, titleCase };
+  // A township's 36 sections in survey order: numbered boustrophedon from the
+  // northeast corner, 1–6 right to left on the top row, 7–12 left to right below.
+  const TOWNSHIP_ROWS = [
+    [6, 5, 4, 3, 2, 1],
+    [7, 8, 9, 10, 11, 12],
+    [18, 17, 16, 15, 14, 13],
+    [19, 20, 21, 22, 23, 24],
+    [30, 29, 28, 27, 26, 25],
+    [31, 32, 33, 34, 35, 36],
+  ];
+
+  // Permits for wells that have not shown up as completions yet. The OCC files
+  // repeat one well once per target formation, and an API number's last four
+  // digits mark sidetracks, so wells are counted by their 10-digit API.
+  function pendingPermits(entry) {
+    if (!entry || !entry.p) return [];
+    const done = new Set((entry.w || []).map(w => String(w.api || '').slice(0, 10)));
+    const seen = new Map();
+    for (const p of entry.p) {
+      const id = String(p.api || p.name || '').slice(0, 10);
+      if (!id || done.has(id) || seen.has(id)) continue;
+      seen.set(id, p);
+    }
+    return [...seen.values()];
+  }
+
+  // twpRange like '10N-05W'; sections keyed like '18-10N-05W'
+  function townshipCells(twpRange, sections) {
+    return TOWNSHIP_ROWS.map(row => row.map(sec => {
+      const key = `${String(sec).padStart(2, '0')}-${twpRange}`;
+      const e = sections[key];
+      const wells = e && e.w ? e.w : [];
+      return {
+        sec, key,
+        wells: wells.length,
+        horiz: wells.filter(w => w.type === 'H').length,
+        latest: wells.reduce((a, w) => (w.date > a ? w.date : a), ''),
+        permits: pendingPermits(e).length,
+        county: e ? e.county || null : null,
+      };
+    }));
+  }
+
+  const api = { parseSTR, median, titleCase, TOWNSHIP_ROWS, pendingPermits, townshipCells };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MCWells = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

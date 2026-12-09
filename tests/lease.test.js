@@ -93,3 +93,21 @@ test('late-payment interest is not read as the royalty', () => {
   const t = L.normalizeLeaseText('The royalty shall be 1/5 of gross proceeds. Unpaid royalty shall bear interest at 18 percent per annum.');
   assert.equal(L.extractLeaseTerms(t).royalty.value, 0.2);
 });
+
+test('rider includes exactly the flagged provisions, in lease order', () => {
+  const { terms } = analyze('01-paid-up-form-grady.txt');
+  const text = L.normalizeLeaseText(fs.readFileSync(path.join(DIR, '01-paid-up-form-grady.txt'), 'utf8'));
+  const findings = L.analyzeLeaseClauses(text, terms);
+  const rider = L.buildRider(findings, terms);
+  const flagged = findings.filter(f => f.verdict === 'bad' || f.verdict === 'warn').map(f => f.id);
+  assert.deepEqual(rider.paragraphs.map(p => p.id).sort(), flagged.filter(id => L.RIDER_CLAUSES[id]).sort());
+  assert.deepEqual(rider.paragraphs.map(p => p.n), rider.paragraphs.map((_, i) => i + 1));
+  assert.match(rider.recital, /Section 18, T10N, R5W, Grady County, Oklahoma/);
+});
+
+test('an owner-friendly lease produces a short rider', () => {
+  const text = L.normalizeLeaseText(fs.readFileSync(path.join(DIR, '02-owner-negotiated.txt'), 'utf8'));
+  const terms = L.extractLeaseTerms(text);
+  const rider = L.buildRider(L.analyzeLeaseClauses(text, terms), terms);
+  assert.ok(rider.paragraphs.length <= 1, rider.paragraphs.map(p => p.id).join(','));
+});

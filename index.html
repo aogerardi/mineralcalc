@@ -105,10 +105,11 @@
 <nav class="navbar" id="navbar">
   <a href="#" class="nav-logo" onclick="showView('main'); window.scrollTo({top:0,behavior:SCROLL_B}); return false;"><img src="mineralcalc_favicon.png" alt="MineralCalc" style="height:28px; width:28px; vertical-align:middle; margin-right:8px; display:inline-block;">Mineral<span class="accent">Calc</span></a>
   <ul class="nav-links" id="navLinks">
-    <li><a href="#about" onclick="showView('main')">About</a></li>
-    <li><a href="#calculator" onclick="showView('main')">Calculator</a></li>
-    <li><a href="#" id="nav-analyzer" onclick="showView('analyzer'); return false;">Lease Analyzer <span class="nav-badge">New</span></a></li>
-    <li><a href="#" id="nav-edu" onclick="showView('education'); return false;">Glossary &amp; Methodology</a></li>
+    <li><a href="#calculator" id="nav-calc" onclick="showView('main')">Calculator</a></li>
+    <li><a href="#decisions" onclick="showView('main')">Lease or sell</a></li>
+    <li><a href="#analyzer" id="nav-analyzer" onclick="showView('analyzer'); return false;">Lease Analyzer</a></li>
+    <li><a href="#education" id="nav-edu" onclick="showView('education'); return false;">Methodology</a></li>
+    <li><a href="#how" id="nav-how" onclick="showView('how'); return false;">How it's built</a></li>
   </ul>
   <button class="nav-toggle" onclick="toggleNav()" aria-label="Menu" aria-controls="navLinks" aria-expanded="false">☰</button>
 </nav>
@@ -117,100 +118,56 @@
 
 <!-- ===== HERO ===== -->
 <section class="hero">
-  <div class="hero-content">
-    <div class="hero-badge">Free · Oklahoma SCOOP/STACK · Works anywhere in the US</div>
-    <h1>Know What Your Minerals Are Worth — <span class="gold">Before You Sign Anything</span></h1>
-    <p class="hero-sub">Model royalty income, evaluate lease offers, and understand your mineral rights value in minutes. Built for Oklahoma mineral owners and the professionals who work with them.</p>
-    <a href="#calculator" class="btn-cta">Run Your Estimate ↓</a>
-  </div>
-</section>
-
-<!-- ===== ABOUT ===== -->
-<section class="about-wrap" id="about">
-  <div class="about-inner">
-    <div class="section-label">About</div>
-    <div class="about-grid">
-
-      <div class="about-text">
-        <h2>Royalty income math<br>shouldn't be a black box</h2>
-        <p>When a landman calls with a lease offer, most mineral owners have no quick way to evaluate it. The bonus sounds like a real number — but is it good? What would the royalty actually be worth over the life of a well? Most people sign without knowing, because the math has always lived inside an operator's spreadsheet.</p>
-        <p>MineralCalc puts that math in your hands. Enter your acreage and lease terms, and the tool builds a full income model: projected monthly royalty income, a year-by-year decline schedule, a sensitivity table across price and royalty scenarios, and a direct comparison between the bonus offer and long-term production value.</p>
-        <p>Built for Oklahoma mineral owners, landmen, and O&amp;G professionals — the math works the same anywhere in the US. Every formula is visible, every assumption is adjustable, and every calculation is yours to share.</p>
-        <p>Not a substitute for a licensed landman, petroleum engineer, or O&amp;G attorney — but a solid foundation for better conversations and better decisions.</p>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <h1>Know what your minerals are worth before you sign anything.</h1>
+      <p class="hero-sub">A free royalty calculator, lease analyzer and Oklahoma well lookup for mineral owners and the landmen who work with them. Every formula is on the page, and nothing you enter leaves your browser.</p>
+      <div class="hero-actions">
+        <a href="#calculator" class="btn-cta">Run an estimate</a>
+        <a href="#analyzer" class="btn-ghost" onclick="showView('analyzer'); return false;">Analyze a lease</a>
       </div>
-
-      <div>
-        <div class="about-card">
-          <div class="about-card-label">Creator</div>
-          <div class="about-card-name">Alex Gerardi</div>
-          <div class="about-card-detail">Energy Management — University of Oklahoma<br>Land &amp; Mineral Acquisitions</div>
-          <p style="font-family:'Inter',sans-serif; font-size:0.82rem; color:#A8C0B0; line-height:1.7; margin-bottom:16px;">MineralCalc started from a gap I saw working in Oklahoma land and mineral acquisition — mineral owners don't have access to the same modeling tools that operators and buyers use every day. My energy management background at OU and hands-on experience on the acquisition side of the business shaped how it's built: accurate decline math, real market context, and a clean interface anyone can use. It's free because information asymmetry in mineral rights already favors the operator enough.</p>
-          <div class="about-card-links">
-            <a href="https://aogerardi.github.io/" target="_blank" rel="noopener">Creator Portfolio ↗</a>
-            <a href="https://www.linkedin.com/in/alex-gerardi/" target="_blank" rel="noopener">LinkedIn ↗</a>
-            <a href="mailto:alexogerardi@gmail.com">alexogerardi@gmail.com</a>
-          </div>
-        </div>
-      </div>
-
+      <p class="hero-byline">Built by <a href="#how" onclick="showView('how'); return false;">Alex Gerardi</a>, Energy Management at the University of Oklahoma.</p>
     </div>
-
-    <div class="about-covers">
-      <div class="about-card-label">What this tool covers</div>
-      <ul class="about-scope about-scope-row">
-        <li>Net royalty income with exponential or hyperbolic (Arps) decline</li>
-        <li>NPV — net present value of your full royalty stream</li>
-        <li>Severance and ad valorem tax deductions</li>
-        <li>Post-production deduction modeling</li>
-        <li>Price scenario sensitivity (bear / base / bull)</li>
-        <li>Royalty rate comparison across 1/8 – 1/4</li>
-        <li>Lease bonus vs. long-term royalty analysis</li>
-        <li>Shareable URLs and professional PDF export</li>
-        <li>Oklahoma well lookup — real OCC completion rates by section</li>
-        <li class="scope-coming"><a href="#" onclick="showView('analyzer'); return false;" style="color:inherit;text-decoration:none;"><span class="scope-coming-badge">New</span> Lease PDF Analyzer — plain-English term and clause review, in your browser →</a></li>
-      </ul>
-    </div>
-
+    <figure class="plat-card">
+      <div id="heroPlat" class="plat-svg"></div>
+      <figcaption id="heroPlatCaption" class="plat-caption"></figcaption>
+    </figure>
   </div>
 </section>
 
 <!-- ===== CALCULATOR ===== -->
-<section class="wrap" id="calculator">
-  <div class="section-label">Royalty Estimator</div>
-  <h2>Income Calculator</h2>
-  <div style="margin-bottom:20px;">
-    <a href="#" onclick="showView('analyzer'); return false;" style="display:inline-flex;align-items:center;gap:6px;font-size:0.76rem;color:var(--amber-text);font-family:'Inter',sans-serif;font-weight:500;text-decoration:none;border:1px solid var(--amber-border);padding:5px 12px;transition:all 0.15s;" onmouseover="this.style.background='rgba(160,132,92,0.1)'" onmouseout="this.style.background='none'">📄 Have a lease? Analyze it and skip the manual entry →</a>
-  </div>
-  <div style="margin-bottom:24px;max-width:560px;">
-    <label style="display:block;font-size:0.72rem;font-weight:500;color:var(--muted);margin-bottom:5px;font-family:'Inter',sans-serif;letter-spacing:0.02em;">Report Name / Tract Description <span style="font-weight:400;color:var(--dim);">(optional — appears in PDF header)</span></label>
-    <input type="text" id="reportName" placeholder="e.g. Smith Minerals — Section 14, Kingfisher Co." style="width:100%;padding:9px 12px;border:1px solid var(--border-dark);background:var(--card);font-family:'Inter',sans-serif;font-size:0.82rem;color:var(--text);">
-  </div>
-
-  <div id="restoreNote" style="display:none; align-items:center; gap:10px; background:var(--amber-dim); border:1px solid var(--amber-border); border-left:3px solid var(--amber); padding:8px 12px; margin-bottom:18px; font-size:0.78rem; color:var(--muted); font-family:'Inter',sans-serif;" role="status">
-    <span>Restored your last inputs from this browser. <button onclick="resetDefaults()" style="background:none;border:none;color:var(--amber-text);font-weight:600;cursor:pointer;font-size:0.78rem;font-family:'Inter',sans-serif;padding:0;text-decoration:underline;">Reset Defaults</button> to start fresh.</span>
-    <button onclick="dismissRestoreNote()" aria-label="Dismiss" style="margin-left:auto;background:none;border:none;color:var(--dim);cursor:pointer;font-size:0.9rem;padding:0 2px;">✕</button>
-  </div>
-
-  <div class="preset-row-wrap">
-    <span class="preset-label">Try an example:</span>
-    <div class="preset-row" id="presetRow">
+<section class="wrap calc-wrap" id="calculator">
+  <div class="calc-head">
+    <div>
+      <h2>Royalty estimate</h2>
+      <p class="section-intro">Enter your interest and the wells. Results update as you type.</p>
+    </div>
+    <div class="preset-row-wrap">
+      <span class="preset-label">Start from an example</span>
+      <div class="preset-row" id="presetRow">
       <button class="preset-chip" onclick="applyPreset('inherited', this)">Inherited STACK minerals</button>
       <button class="preset-chip" onclick="applyPreset('scoop', this)">SCOOP co-development — 3 wells</button>
       <button class="preset-chip" onclick="applyPreset('gas', this)">Anadarko gas unit</button>
       <button class="preset-chip" onclick="applyPreset('legacy', this)">Legacy vertical well</button>
     </div>
+    </div>
+  </div>
+
+  <div id="restoreNote" style="display:none; align-items:center; gap:10px; background:var(--amber-dim); border:1px solid var(--amber-border); border-left:3px solid var(--amber); padding:8px 12px; margin-bottom:18px; font-size:0.78rem; color:var(--muted); font-family:'Inter',sans-serif;" role="status">
+    <span>Restored your last inputs from this browser. <button onclick="resetDefaults()" style="background:none;border:none;color:var(--amber-text);font-weight:600;cursor:pointer;font-size:0.78rem;font-family:'Inter',sans-serif;padding:0;text-decoration:underline;">Reset</button> to start fresh.</span>
+    <button onclick="dismissRestoreNote()" aria-label="Dismiss" style="margin-left:auto;background:none;border:none;color:var(--dim);cursor:pointer;font-size:0.9rem;padding:0 2px;">✕</button>
   </div>
 
   <div class="calc-grid">
 
     <!-- LEFT: INPUTS -->
-    <div class="panel" id="inputsPanel">
-
-      <div class="input-section">Mineral Interest</div>
+    <div class="panel inputs-panel" id="inputsPanel">
+      <fieldset class="step">
+        <legend class="step-title"><span class="step-num" aria-hidden="true">1</span>Your interest</legend>
 
       <div class="input-group">
         <div class="label-row">
-          Gross Acres / Spacing Unit Size
+          Spacing unit size
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Total acreage of the drilling unit your minerals fall within. Most Oklahoma horizontal wells use 640-acre units. This is the denominator in your royalty decimal.<a class="tip-link" href="#" onclick="return goToGlossary('acc-spacing')">How do I find this? →</a></div>
           </div>
@@ -229,7 +186,7 @@
 
       <div class="input-group">
         <div class="label-row">
-          Net Mineral Acres (NMA)
+          Your net mineral acres
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Your actual owned mineral acres after accounting for fractional interests in the chain of title. Must be ≤ gross acres. Example: you own 1/2 of an 80-acre tract = 40 NMA.<a class="tip-link" href="#" onclick="return goToGlossary('acc-nma')">What is NMA? →</a></div>
           </div>
@@ -240,7 +197,7 @@
 
       <div class="input-group">
         <div class="label-row">
-          Royalty Rate
+          Lease royalty
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Fraction of gross production you receive cost-free under your lease. Common: 1/8 (older leases), 3/16 (legacy standard), 1/5 (emerging standard), 1/4 (premium). Negotiated at lease signing.</div>
           </div>
@@ -272,24 +229,36 @@
           <p class="royalty-callout-legal">Consult a licensed landman or oil and gas attorney before signing any lease.</p>
         </div>
       </div>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend class="step-title"><span class="step-num" aria-hidden="true">2</span>The wells</legend>
 
       <div class="input-group">
         <div class="label-row">
-          Number of Producing Wells
+          Wells producing now
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Active wells producing from your mineral acreage. Enter 1 if unknown — most Oklahoma horizontal units start with a single well. Each additional well multiplies your income proportionally.<a class="tip-link" href="#" onclick="return goToGlossary('acc-checkstub')">How do I find this? →</a></div>
           </div>
         </div>
-        <input type="number" id="numWells" value="1" min="1" max="20" step="1">
+        <input type="number" id="numWells" value="1" min="0" max="20" step="1">
         <div class="err-msg" id="e-numWells">Enter 1–20 wells.</div>
       </div>
 
-
-      <div class="input-section">Production</div>
+      <div class="input-group" id="devGroup">
+        <div class="label-row">
+          Wells still to be drilled
+          <div class="tip-wrap"><span class="tip-icon">?</span>
+            <div class="tip-box">Permitted or planned wells that will come online later. Each group starts producing at the start of its year with the same initial rate and decline as the wells above, and gets its own 36-month Oklahoma tax tier. Permits from the well lookup can fill this in.</div>
+          </div>
+        </div>
+        <div id="futureWellsList" class="future-list"></div>
+        <button type="button" class="link-btn" id="addFutureBtn" onclick="addFutureWell()">Add planned wells</button>
+      </div>
 
       <div class="input-group">
         <div class="label-row">
-          Commodity
+          Main product
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Oil is measured in barrels (BBL). Natural gas in thousand cubic feet (MCF). Select based on your well's primary product.</div>
           </div>
@@ -302,7 +271,7 @@
 
       <div class="input-group">
         <div class="label-row">
-          Estimated Production per Well
+          Initial rate per well, per day
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Initial daily production rate (IP) when the well first comes online. Oklahoma SCOOP/STACK horizontals typically start 500–1,500 BOE/day. This is your starting rate; the decline model carries it forward month by month.<a class="tip-link" href="#" onclick="return goToGlossary('acc-production')">How do I find this? →</a></div>
           </div>
@@ -327,15 +296,15 @@
 
       <div class="input-group" id="declineGroup">
         <div class="label-row">
-          Production Decline Rate (Annual)
+          First-year decline
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Annual rate at which production decreases. Shale wells decline 40–70% in Year 1, then flatten to 10–25%/yr. Use the calculator tabs below or enter manually.<a class="tip-link" href="#" onclick="return goToGlossary('acc-decline')">How does decline work? →</a></div>
           </div>
         </div>
         <div class="dcalc-tabs">
           <button class="dcalc-tab active" id="dcalcTabManual"  onclick="setDcalcTab('manual')">Manual</button>
-          <button class="dcalc-tab"        id="dcalcTabCalc"    onclick="setDcalcTab('calc')">IP vs 12-Month</button>
-          <button class="dcalc-tab"        id="dcalcTabHistory" onclick="setDcalcTab('history')">Production History</button>
+          <button class="dcalc-tab"        id="dcalcTabCalc"    onclick="setDcalcTab('calc')">From two rates</button>
+          <button class="dcalc-tab"        id="dcalcTabHistory" onclick="setDcalcTab('history')">From history</button>
         </div>
         <div class="slide-row dcalc-slider-row">
           <input type="range" id="declineRate" min="0" max="80" value="65" step="1">
@@ -389,7 +358,7 @@
 
         <!-- DECLINE MODEL -->
         <div class="label-row" style="margin-top:14px;">
-          Decline Model
+          Decline curve
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Exponential applies a constant annual decline — simple and conservative. Hyperbolic (Arps) matches shale behavior: steep early decline that flattens into a long tail, then switches to a terminal exponential rate. Reserve engineers and mineral buyers typically model horizontal wells hyperbolically.<a class="tip-link" href="#" onclick="return goToGlossary('acc-decline')">How decline models work →</a></div>
           </div>
@@ -412,39 +381,14 @@
           <div class="field-note">The slider above sets year-1 decline. Shale b-factors typically run 0.8–1.4. Once the hyperbolic curve flattens to the terminal rate, decline continues exponentially at that rate — the convention used in reserve reports.</div>
         </div>
       </div>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend class="step-title"><span class="step-num" aria-hidden="true">3</span>Price and taxes</legend>
 
       <div class="input-group">
         <div class="label-row">
-          Years to Model
-          <div class="tip-wrap"><span class="tip-icon">?</span>
-            <div class="tip-box">Projection horizon in years. Most royalty valuations use 10–20 years. Wells can produce 30+ years at reduced rates — longer models capture tail production value.</div>
-          </div>
-        </div>
-        <div class="slide-row">
-          <input type="range" id="yearsModel" min="1" max="30" value="10" step="1">
-          <span class="slide-val" id="yearsModelLabel">10 yrs</span>
-        </div>
-      </div>
-
-      <div class="input-group">
-        <div class="label-row">
-          Discount Rate (for NPV)
-          <div class="tip-wrap"><span class="tip-icon">?</span>
-            <div class="tip-box">Rate used to discount future royalty income to present-day value. Mineral buyers typically use 10–15%. Higher rate = lower NPV. Each month’s income is discounted at mid-month, the convention used in reserve reports.<a class="tip-link" href="#" onclick="return goToGlossary('acc-glossary')">What is NPV? →</a></div>
-          </div>
-        </div>
-        <div class="slide-row">
-          <input type="range" id="discountRate" min="5" max="25" value="10" step="1">
-          <span class="slide-val" id="discountRateLabel">10%</span>
-        </div>
-        <div class="field-note">NPV discounts your full royalty stream to present value — how mineral buyers price acquisitions.</div>
-      </div>
-
-      <div class="input-section">Price &amp; Taxes</div>
-
-      <div class="input-group">
-        <div class="label-row">
-          Current Commodity Price
+          Price
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Base price per unit. Oil: $/BBL (WTI spot, typically $65–90). Gas: $/MCF (Henry Hub, typically $2–4). Your actual realized price may vary from the posted benchmark.</div>
           </div>
@@ -456,12 +400,12 @@
              target="_blank" rel="noopener noreferrer">Live Prices ↗</a>
         </div>
         <div class="err-msg" id="e-commodityPrice">Must be a positive number.</div>
-        <div class="field-note">Default is a Dec 2026 ballpark — check Live Prices for today's benchmark, or use the realized price from your check stub.</div>
+        <div class="field-note"><span id="priceNote">Default is a recent benchmark average. Use the realized price from your check stub if you have one.</span></div>
       </div>
 
       <div class="input-group">
         <div class="label-row">
-          Price Scenario
+          Price scenario
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Adjust the base price by a scenario multiplier for stress testing. Bear = pessimistic, Bull = optimistic. Custom lets you enter any effective price directly.</div>
           </div>
@@ -479,7 +423,7 @@
 
       <div class="input-group">
         <div class="label-row">
-          Producing State
+          State
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Select your state to auto-fill the correct severance tax rate. Rates shown are standard statutory rates — verify with your state tax authority as exemptions and incentives may apply.</div>
           </div>
@@ -505,7 +449,7 @@
 
       <div class="input-group state-driven-field">
         <div class="label-row">
-          Severance Tax Rate (%) <span class="auto-fill-tag" id="sevTagLabel">auto-filled</span>
+          Severance tax (%) <span class="auto-fill-tag" id="sevTagLabel">auto-filled</span>
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">State tax on production at the wellhead. Deducted by the operator before your check is issued. Exemptions for new horizontal wells may reduce your effective rate.<a class="tip-link" href="#" onclick="return goToGlossary('acc-severance')">Rates by state &amp; exemptions →</a></div>
           </div>
@@ -521,10 +465,41 @@
         </div>
         <div class="field-note">Exemptions for stripper wells and enhanced recovery may further reduce your effective rate.</div>
       </div>
+      </fieldset>
+
+      <details class="more-assumptions" id="moreAssumptions">
+        <summary>More assumptions <span class="summary-hint">Years, discount rate, other taxes, deductions</span></summary>
 
       <div class="input-group">
         <div class="label-row">
-          Ad Valorem / Other Tax Rate (%)
+          Years to project
+          <div class="tip-wrap"><span class="tip-icon">?</span>
+            <div class="tip-box">Projection horizon in years. Most royalty valuations use 10–20 years. Wells can produce 30+ years at reduced rates — longer models capture tail production value.</div>
+          </div>
+        </div>
+        <div class="slide-row">
+          <input type="range" id="yearsModel" min="1" max="30" value="10" step="1">
+          <span class="slide-val" id="yearsModelLabel">10 yrs</span>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <div class="label-row">
+          Discount rate for present value
+          <div class="tip-wrap"><span class="tip-icon">?</span>
+            <div class="tip-box">Rate used to discount future royalty income to present-day value. Mineral buyers typically use 10–15%. Higher rate = lower NPV. Each month’s income is discounted at mid-month, the convention used in reserve reports.<a class="tip-link" href="#" onclick="return goToGlossary('acc-glossary')">What is NPV? →</a></div>
+          </div>
+        </div>
+        <div class="slide-row">
+          <input type="range" id="discountRate" min="5" max="25" value="10" step="1">
+          <span class="slide-val" id="discountRateLabel">10%</span>
+        </div>
+        <div class="field-note">NPV discounts your full royalty stream to present value — how mineral buyers price acquisitions.</div>
+      </div>
+
+      <div class="input-group">
+        <div class="label-row">
+          Other production taxes (%)
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">County or other production-value taxes beyond severance. Oklahoma's gross production tax is levied in lieu of ad valorem — the 0.095% default is OK's petroleum excise tax, the only other line on an OK check stub. In states like Texas, county appraisal districts tax producing minerals separately (often billed to you annually rather than withheld).</div>
           </div>
@@ -535,14 +510,14 @@
 
       <div class="input-group">
         <div class="label-row">
-          Post-Production Deductions <span style="font-size:0.7rem;color:var(--dim);font-weight:400">(gathering, compression, processing)</span>
+          Post-production deductions <span style="font-size:0.7rem;color:var(--dim);font-weight:400">(gathering, compression, processing)</span>
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Some leases allow operators to deduct gathering, compression, and processing costs before calculating your royalty — reducing your check by 5–25%. Depends entirely on your lease language.<a class="tip-link" href="#" onclick="return goToGlossary('acc-limitations')">What to look for in your lease →</a></div>
           </div>
           <button class="ppd-toggle-btn" id="ppdToggleBtn" onclick="togglePPD()">OFF</button>
         </div>
         <div class="ppd-panel sub-input" id="ppdWrap">
-          <div class="label-row" style="margin-top:6px">Deduction Rate</div>
+          <div class="label-row" style="margin-top:6px">Deduction rate</div>
           <div class="slide-row">
             <input type="range" id="ppdRate" min="1" max="30" value="15" step="1">
             <span class="slide-val" id="ppdRateLabel">15%</span>
@@ -550,76 +525,77 @@
           <div class="field-note">National average is approximately 10–20% depending on lease language and location.</div>
         </div>
       </div>
+      </details>
+
+      <div class="save-block">
+        <label class="save-label" for="reportName">Name this estimate <span>(shown on the PDF)</span></label>
+        <input type="text" id="reportName" placeholder="e.g. Smith minerals, Section 14, Kingfisher County">
 
       <div class="action-row">
-        <button class="btn-sm" onclick="resetDefaults()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>Reset Defaults</button>
-        <button class="btn-sm" id="copyBtn" onclick="copyResults()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy Results</button>
-        <button class="btn-sm" id="shareBtn" onclick="shareResults()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>Share Link</button>
-        <button class="btn-sm" onclick="printResults()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print / PDF</button>
+        <button class="btn-sm" onclick="resetDefaults()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>Reset</button>
+        <button class="btn-sm" id="copyBtn" onclick="copyResults()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy results</button>
+        <button class="btn-sm" id="shareBtn" onclick="shareResults()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>Share link</button>
+        <button class="btn-sm" onclick="printResults()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Print or save PDF</button>
       </div>
+      </div>
+      <p class="lease-hint">Have a lease PDF? The <a href="#analyzer" onclick="showView('analyzer'); return false;">Lease Analyzer</a> reads it and fills in the royalty for you.</p>
     </div><!-- /inputs panel -->
 
     <!-- RIGHT: RESULTS -->
-    <div class="panel results-panel">
-      <div class="disc-banner">
-        <span class="disc-icon" aria-hidden="true">⚠</span>
-        <span>Estimates only — production, pricing, and lease terms vary significantly. This tool does not constitute financial, legal, or tax advice. Consult a licensed petroleum engineer, landman, or O&amp;G attorney before making mineral rights decisions.</span>
-      </div>
-      <h3>
-        Live Results
-        <span class="live-badge" aria-hidden="true"><span class="live-dot"></span>LIVE</span>
-      </h3>
+    <aside class="panel results-panel" id="resultsPanel" aria-label="Your estimate">
+      <h3>Your estimate</h3>
       <div id="liveSummary" class="sr-only" role="status"></div>
-
-      <div class="ppd-warning" id="ppdWarning">⚠ Post-production deductions applied — check your lease language.</div>
+      <div class="ppd-warning" id="ppdWarning">Post-production deductions are on. Check your lease language.</div>
       <div class="stat-grid">
         <div class="stat-card gold-border span2">
-          <div class="stat-lbl">Monthly Royalty Income (Net, Year 1)</div>
+          <div class="stat-lbl">Monthly royalty, year 1</div>
           <div class="stat-val" id="r-monthly">—</div>
           <div class="stat-sub" id="r-taxNote">Average of the first 12 months, after all taxes</div>
         </div>
         <div class="stat-card">
-          <div class="stat-lbl">Year 1 Income</div>
+          <div class="stat-lbl">Year 1 total</div>
           <div class="stat-val" id="r-annual">—</div>
-          <div class="stat-sub">Decline included</div>
+          <div class="stat-sub">After decline and taxes</div>
         </div>
         <div class="stat-card">
-          <div class="stat-lbl" id="r-cumLbl">10-Year Cumulative</div>
+          <div class="stat-lbl" id="r-cumLbl">10-year total</div>
           <div class="stat-val" id="r-cumulative">—</div>
         </div>
         <div class="stat-card">
-          <div class="stat-lbl">Avg Annual Income (w/ Decline)</div>
+          <div class="stat-lbl">Average per year</div>
           <div class="stat-val" id="r-avgAnnual">—</div>
-          <div class="stat-sub" id="r-avgAnnualSub">Decline-adjusted average</div>
+          <div class="stat-sub" id="r-avgAnnualSub"></div>
         </div>
         <div class="stat-card">
-          <div class="stat-lbl" id="r-npvLbl">NPV <span class="npv-disc-note">(10% discount)</span></div>
+          <div class="stat-lbl" id="r-npvLbl">Present value <span class="npv-disc-note">(10% discount)</span></div>
           <div class="stat-val" id="r-npv">—</div>
-          <div class="stat-sub">Present value of royalty stream</div>
+          <div class="stat-sub">What the whole stream is worth today</div>
         </div>
       </div>
 
-      <div class="rows-area">
-        <div class="data-row"><span>Royalty Decimal</span><span id="r-royaltyDecimal">—</span></div>
-        <div class="data-row"><span>Effective Price Used</span><span id="r-effPrice">—</span></div>
-        <div class="data-row"><span>Monthly Gross Revenue (All Wells, Yr 1)</span><span id="r-grossRev">—</span></div>
-        <div class="data-row"><span>Monthly Gross Royalty</span><span id="r-grossRoyalty">—</span></div>
-        <div class="data-row"><span>Effective Tax Rate</span><span id="r-effTax">—</span></div>
-        <div class="data-row" id="r-ppdRow" style="display:none"><span>Post-Production Deduction Impact</span><span id="r-ppdImpact" style="color:var(--red)">—</span></div>
+      <div class="formula-box" id="formulaBox">Enter values to see the formula.</div>
+      <details class="results-more">
+        <summary>All the numbers</summary>
+        <div class="rows-area">
+        <div class="data-row"><span>Royalty decimal</span><span id="r-royaltyDecimal">—</span></div>
+        <div class="data-row"><span>Price used</span><span id="r-effPrice">—</span></div>
+        <div class="data-row"><span>Gross revenue, all wells, per month</span><span id="r-grossRev">—</span></div>
+        <div class="data-row"><span>Your royalty before taxes, per month</span><span id="r-grossRoyalty">—</span></div>
+        <div class="data-row"><span>Production taxes</span><span id="r-effTax">—</span></div>
+        <div class="data-row" id="r-ppdRow" style="display:none"><span>Post-production deductions</span><span id="r-ppdImpact" style="color:var(--red)">—</span></div>
       </div>
 
-      <div class="value-range-card">
-        <div class="value-range-lbl">Estimated Mineral Value if Sold</div>
+        <div class="value-range-card">
+        <div class="value-range-lbl">Rough sale value</div>
         <div class="value-range-val" id="r-valueRange">—</div>
         <div class="value-range-sub" id="r-valuePerNMA"></div>
         <div class="value-range-sub">Market shorthand: 3×–5× year-1 income. For a discount-rate valuation, see NPV above.</div>
       </div>
 
-      <div class="formula-box" id="formulaBox">Enter values above to see the live formula.</div>
-
+      </details>
       <div class="check-verifier">
         <button class="check-verifier-toggle" onclick="toggleCheckVerifier()" aria-expanded="false" aria-controls="cvBody">
-          ✓ Verify My Check <span id="cvArrow" aria-hidden="true">▾</span>
+          Check a royalty check against these terms <span id="cvArrow" aria-hidden="true">▾</span>
         </button>
         <div class="check-verifier-body" id="cvBody">
           <p class="cv-intro">Received a royalty check? Enter the amount to verify your decimal matches your lease terms. Uses all inputs from the calculator above — set the price to your check stub's realized price, enter the well's <em>current</em> production rate (not its IP), and uncheck "New well" if the well is past 36 months so the right severance rate applies.</p>
@@ -632,36 +608,30 @@
           <div class="cv-result" id="cvResult"></div>
         </div>
       </div>
-    </div>
+
+      <p class="results-disc">Estimates only. Production, prices and lease terms vary. This is not financial, legal or tax advice; consult a licensed petroleum engineer, landman or oil and gas attorney before making decisions about your minerals.</p>
+    </aside>
 
   </div><!-- /calc-grid -->
 </section>
 
-<div class="divider"></div>
+<div class="mobile-result-bar" id="mobileResultBar">
+  <div><span class="mrb-label">Year 1, per month</span><strong id="mrb-monthly">—</strong></div>
+  <button type="button" onclick="document.getElementById('resultsPanel').scrollIntoView({behavior:SCROLL_B, block:'start'})">See results</button>
+</div>
 
-<!-- ===== SENSITIVITY TABLES ===== -->
-<div class="sens-wrap" id="sensitivity">
-  <div class="section-label tbl-hdr">Scenario Analysis</div>
-  <h2 style="margin-bottom:32px">Sensitivity Tables</h2>
-
-  <div class="tbl-header-row">
-    <div>
-      <div class="tbl-title">Price vs. Royalty Rate — Annual Net Royalty Income</div>
-      <div class="tbl-sub">Rows: price ± your effective price (scenario applied) | Columns: royalty fractions | <span style="color:var(--amber-text)">Amber border</span> = your current inputs<span id="sensTaxNote" style="color:var(--amber-text)"></span></div>
-    </div>
-    <button class="btn-tbl-toggle" id="sensExpandBtn" onclick="toggleSensRows()" aria-expanded="false">Show ±30–40% rows ▾</button>
-  </div>
-  <div class="tbl-scroll" style="margin-bottom:48px;">
-    <table><thead id="sensHead"></thead><tbody id="sensBody"></tbody></table>
-  </div>
-
+<!-- ===== PROJECTION ===== -->
+<section class="wrap" id="projection">
+  <h2>Income over time</h2>
+  <p class="section-intro" id="projIntro">Net royalty each year after taxes, with the running total.</p>
+  <div class="income-chart" id="incomeChart"></div>
   <div class="decline-section" id="declineSection">
     <div class="tbl-header-row">
       <div>
-        <div class="tbl-title">Year-by-Year Production Decline Schedule</div>
-        <div class="tbl-sub"><span id="declineModelNote">Exponential</span> decline model from your inputs. Net royalty is after taxes and deductions; Gross Royalty is before.<span id="declineTaxNote" style="color:var(--amber-text)"></span></div>
+        <div class="tbl-title">Year by year</div>
+        <div class="tbl-sub"><span id="declineModelNote">Exponential</span> decline. Net royalty is after taxes and deductions; gross royalty is before.<span id="declineTaxNote"></span></div>
       </div>
-      <button class="btn-tbl-toggle" id="declineToggleBtn" onclick="toggleDeclineTable()" aria-expanded="false">Expand ▾</button>
+      <button class="btn-tbl-toggle" id="declineToggleBtn" onclick="toggleDeclineTable()" aria-expanded="false">Show the table</button>
     </div>
     <div class="decline-section-body" id="declineSectionBody">
       <div class="tbl-scroll">
@@ -669,39 +639,46 @@
           <thead>
             <tr>
               <th scope="col">Year</th>
-              <th scope="col">Daily Production</th>
-              <th scope="col">Gross Royalty</th>
-              <th scope="col">Net Royalty</th>
-              <th scope="col">Cumulative Net</th>
-              <th scope="col">Income Bar</th>
+              <th scope="col">Average daily production</th>
+              <th scope="col">Gross royalty</th>
+              <th scope="col">Net royalty</th>
+              <th scope="col">Running total</th>
+              <th scope="col" class="bar-col"><span class="sr-only">Relative size</span></th>
             </tr>
           </thead>
           <tbody id="declineBody"></tbody>
         </table>
       </div>
     </div>
-    <div id="declineChartWrap" class="decline-chart-wrap">
-      <div class="decline-chart-title">Annual Net Royalty — Year by Year</div>
-      <div class="chart-bars" id="chartBars"></div>
-    </div>
   </div>
-</div>
 
-<div class="divider"></div>
+  <div id="sensitivity">
+  <div class="tbl-header-row">
+    <div>
+      <div class="tbl-title">Year-1 royalty at other prices and royalty rates</div>
+      <div class="tbl-sub">Each cell is year-1 net royalty for your acreage and wells. The outlined cell is your current price and royalty.<span id="sensTaxNote"></span></div>
+    </div>
+    <button class="btn-tbl-toggle" id="sensExpandBtn" onclick="toggleSensRows()" aria-expanded="false">Show ±30–40% prices</button>
+  </div>
+  <div class="tbl-scroll" style="margin-bottom:48px;">
+    <table><thead id="sensHead"></thead><tbody id="sensBody"></tbody></table>
+  </div>
+  </div>
+</section>
 
-<!-- ===== LEASE BONUS CALCULATOR ===== -->
-<div class="bonus-wrap" id="bonus">
-  <div class="section-label" style="margin-top:60px">Decision Tool</div>
-  <h2 style="margin-bottom:10px">Lease Bonus Comparison</h2>
-  <p class="bonus-intro">If a landman offers you a cash bonus to sign a lease, how does it stack up against keeping your minerals unleased and waiting for royalty income? Enter the offered bonus below — the comparison updates automatically using your royalty inputs above.</p>
+<!-- ===== DECISIONS ===== -->
+<section class="wrap" id="decisions">
+  <h2>Lease, sell or hold</h2>
+  <p class="section-intro">The two offers mineral owners get most: a bonus to sign a lease, and cash for the minerals themselves. Both use the estimate above.</p>
 
+  <h3 class="sub-h" id="bonus">A lease bonus</h3>
+  <p class="bonus-intro">How the bonus compares with the royalty the same acreage would earn if a well is drilled.</p>
   <div class="bonus-grid">
     <div class="panel">
-      <div class="input-section" style="margin-top:0">Bonus Offer</div>
-
+      
       <div class="input-group">
         <div class="label-row">
-          Offered Bonus ($/NMA)
+          Bonus offered ($ per net mineral acre)
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">One-time upfront cash payment per net mineral acre for signing an O&G lease. Current market in active OK plays: $500–$5,000+/NMA. Varies by county, operator, and acreage position.</div>
           </div>
@@ -711,7 +688,7 @@
 
       <div class="input-group">
         <div class="label-row">
-          Lease Primary Term (Years)
+          Primary term (years)
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">How long the operator has to begin drilling before the lease expires (no production = lease terminates). Typical: 3–5 years in active plays. Shorter term = more favorable to mineral owner.</div>
           </div>
@@ -726,36 +703,93 @@
 
     <div class="panel">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <span style="font-size:0.88rem; color:var(--muted); font-weight:500; font-family:'Inter',sans-serif;">Bonus vs. Hold Analysis</span>
-        <span class="live-badge" aria-hidden="true"><span class="live-dot"></span>LIVE</span>
+        <span class="panel-kicker">Bonus compared with royalty</span>
+        
       </div>
 
       <div class="bonus-primary">
-        <div class="stat-lbl" style="color:var(--muted)">Total Bonus Check</div>
+        <div class="stat-lbl" style="color:var(--muted)">Bonus check</div>
         <div class="bonus-big" id="b-totalBonus">—</div>
         <div style="font-size:0.72rem; color:var(--dim); margin-top:4px; font-family:'Inter',sans-serif;" id="b-bonusCalc">—</div>
       </div>
 
       <div class="bonus-rows">
-        <div class="bonus-row"><span>Equivalent royalty months (Yr 1 rate)</span><span id="b-months">—</span></div>
-        <div class="bonus-row"><span>Equivalent royalty years (Yr 1 rate)</span><span id="b-years">—</span></div>
+        <div class="bonus-row"><span>Months of year-1 royalty it equals</span><span id="b-months">—</span></div>
+        <div class="bonus-row"><span>Years of year-1 royalty it equals</span><span id="b-years">—</span></div>
         <div class="bonus-row"><span>Bonus as % of <span id="b-nYearLbl">10</span>-yr projected income</span><span id="b-pctTotal">—</span></div>
-        <div class="bonus-row"><span>Annual royalty income per NMA</span><span id="b-perNMA">—</span></div>
-        <div class="bonus-row"><span>Royalty income during primary term</span><span id="b-termIncome">—</span></div>
-        <div class="bonus-row" style="border-top:1px solid var(--border-dark);margin-top:6px;padding-top:6px;"><span style="font-weight:600;color:var(--text);">Total package — bonus + <span id="b-totalYrLbl">10</span>-yr royalty</span><span id="b-combined" style="font-weight:700;color:var(--amber);">—</span></div>
+        <div class="bonus-row"><span>Year-1 royalty per net mineral acre</span><span id="b-perNMA">—</span></div>
+        <div class="bonus-row"><span>Royalty during the primary term</span><span id="b-termIncome">—</span></div>
+        <div class="bonus-row" style="border-top:1px solid var(--border-dark);margin-top:6px;padding-top:6px;"><span style="font-weight:600;color:var(--text);">Bonus plus <span id="b-totalYrLbl">10</span> years of royalty</span><span id="b-combined" style="font-weight:700;color:var(--amber);">—</span></div>
       </div>
 
       <div class="bonus-verdict" id="bonusVerdict">Enter a bonus offer to see the comparison.</div>
     </div>
   </div>
-</div>
 
-<div class="divider"></div>
+  <h3 class="sub-h" id="sell">An offer to buy your minerals</h3>
+  <p class="bonus-intro">Buyers price minerals as a discounted stream of future royalty. This shows the value they are likely working from and the value to you, so you can see the gap.</p>
+  <div class="bonus-grid" id="sellGrid">
+    <div class="panel">
+      <div class="input-group">
+        <div class="label-row">
+          Offer ($ per net mineral acre)
+          <div class="tip-wrap"><span class="tip-icon">?</span>
+            <div class="tip-box">What the buyer is offering for each net mineral acre. Total offer = this × your net mineral acres from the calculator.</div>
+          </div>
+        </div>
+        <input type="number" id="sellOffer" value="5000" min="0" step="100">
+      </div>
+      <div class="input-group">
+        <div class="label-row">
+          Buyer's discount rate
+          <div class="tip-wrap"><span class="tip-icon">?</span>
+            <div class="tip-box">The return a buyer needs. Mineral buyers commonly price producing royalties at roughly 10–18% depending on size, quality and interest rates; a higher rate means a lower offer. Ask the buyer what they used.</div>
+          </div>
+        </div>
+        <div class="slide-row">
+          <input type="range" id="sellBuyerRate" min="6" max="25" value="15" step="1">
+          <span class="slide-val" id="sellBuyerRateLabel">15%</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <div class="label-row">
+          Credit buyers give wells not yet drilled
+          <div class="tip-wrap"><span class="tip-icon">?</span>
+            <div class="tip-box">Buyers pay full value for wells already producing and only part of the value of wells that are permitted or planned, because those may be delayed or never drilled. 0% means they pay nothing for undrilled wells.</div>
+          </div>
+        </div>
+        <div class="slide-row">
+          <input type="range" id="sellDevRisk" min="0" max="100" value="50" step="5">
+          <span class="slide-val" id="sellDevRiskLabel">50%</span>
+        </div>
+      </div>
+      <div class="bonus-note" id="sellNote">Values 30 years of royalty from the calculator above, including any wells still to be drilled. Your own value uses your discount rate.</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-kicker">Offer compared with value</div>
+      <div class="bonus-primary">
+        <div class="stat-lbl" style="color:var(--muted)">Total offer</div>
+        <div class="bonus-big" id="s-offer">—</div>
+        <div class="sell-sub" id="s-offerCalc">—</div>
+      </div>
+      <div class="sell-bars" id="sellBars" aria-hidden="true"></div>
+      <div class="bonus-rows">
+        <div class="bonus-row"><span>Producing wells, at the buyer's rate</span><span id="s-pdp">—</span></div>
+        <div class="bonus-row"><span>Wells still to be drilled, at the buyer's rate and credit</span><span id="s-dev">—</span></div>
+        <div class="bonus-row"><span>What a buyer can justify paying</span><span id="s-buyer">—</span></div>
+        <div class="bonus-row"><span>Value to you, at your <span id="s-ownerRate">10</span>% rate</span><span id="s-owner">—</span></div>
+        <div class="bonus-row"><span>Offer as months of current royalty</span><span id="s-months">—</span></div>
+        <div class="bonus-row"><span>Royalty over 30 years, not discounted</span><span id="s-undisc">—</span></div>
+      </div>
+      <div class="bonus-verdict" id="sellVerdict">Enter an offer to compare it.</div>
+    </div>
+  </div>
+</section>
 
 <!-- ===== FAQ ===== -->
-<div class="meth-wrap" id="faq">
-  <div class="section-label" style="margin-top:60px">FAQ</div>
-  <h2 style="margin-bottom:24px">Common Questions</h2>
+<section class="wrap" id="faq">
+  <h2>Common questions</h2>
   <div class="accordion">
     <div class="accordion-item">
       <button class="acc-btn" onclick="toggleAcc(this)" aria-expanded="false">How is oil and gas royalty income calculated? <span class="acc-icon" aria-hidden="true">+</span></button>
@@ -782,7 +816,18 @@
       <div class="acc-body"><div class="acc-inner"><p>A lease bonus is a one-time payment per net mineral acre; royalties pay for the life of production. Compare the bonus to projected royalty income over the lease's primary term — if a well is drilled, royalty income from a single horizontal well usually exceeds a typical bonus within the first year or two. If no well is ever drilled, the bonus is all you receive.</p></div></div>
     </div>
   </div>
-</div>
+
+</section>
+
+<!-- ===== ABOUT ===== -->
+<section class="about-strip" id="about">
+  <div class="about-strip-inner">
+    <h2>Why this exists</h2>
+    <p>When a landman calls with a lease offer, most mineral owners have no quick way to judge it. The bonus sounds like real money, but nobody shows them what the royalty would be worth over the life of a well. That math usually lives in the operator's spreadsheet.</p>
+    <p>MineralCalc puts the same math in the owner's hands: real Oklahoma well data, the decline curves reserve engineers use, and a plain-English read of the lease. It is free, and it is not a substitute for a licensed landman, engineer or attorney.</p>
+    <p><a href="#how" onclick="showView('how'); return false;">How it's built</a></p>
+  </div>
+</section>
 
 </div><!-- /main-view -->
 
@@ -1083,6 +1128,18 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
       </div>
       <div id="leaseFindings"></div>
 
+      <div class="rider-block">
+        <div class="tbl-header-row">
+          <div>
+            <div class="tbl-title">Put the asks in writing</div>
+            <div class="tbl-sub">Turns every flagged provision into sample addendum language you can bring to the landman or your attorney.</div>
+          </div>
+          <button class="btn-tbl-toggle" id="leaseRiderBtn" type="button" onclick="showLeaseRider()">Draft a rider</button>
+        </div>
+        <div id="leaseRider" class="rider-wrap" hidden></div>
+        <p class="rider-disclaimer">Sample language, not legal advice. It has not been reviewed for your lease, your state or your situation; have an oil and gas attorney review anything before you sign it.</p>
+      </div>
+
       <div class="analyzer-note" style="margin-top:32px;">
         <strong>This is a screening tool, not legal advice.</strong> It matches common lease language patterns and can miss non-standard drafting, handwritten riders, and exhibits. A clause it does not flag may still be present, and a flagged clause may be modified elsewhere in your document. Because a wrong reassurance is worse than a wrong warning, the analyzer is deliberately cautious: it only marks a provision as being in your favor on specific, explicit language, and it flags conflicts rather than picking a winner. Have a licensed landman or oil and gas attorney review any lease before you sign it.
       </div>
@@ -1131,6 +1188,101 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
     </div>
   </section>
 
+</div>
+
+<!-- ===== HOW IT'S BUILT ===== -->
+<div id="how-view" class="how-wrap" style="display:none">
+  <article class="how">
+    <header class="how-head">
+      <h1>How MineralCalc is built</h1>
+      <p class="how-lead">MineralCalc is a static site: one HTML page, four small script files and two folders of data. There is no server, no account and no tracking. Every calculation runs in the visitor's browser, and a lease PDF never leaves their device.</p>
+    </header>
+
+    <section class="how-sec">
+      <h2>Why I built it</h2>
+      <p>MineralCalc started from a gap I saw working in Oklahoma land and mineral acquisition: mineral owners don't have access to the same modeling tools that operators and buyers use every day. My energy management background at OU and hands-on experience on the acquisition side of the business shaped how it's built: accurate decline math, real market context, and a clean interface anyone can use. It's free because information asymmetry in mineral rights already favors the operator enough.</p>
+      <p class="how-sign">Alex Gerardi, Robert M. Zinke Energy Management, University of Oklahoma. <a href="https://aogerardi.github.io/" target="_blank" rel="noopener">Portfolio</a>, <a href="https://www.linkedin.com/in/alex-gerardi/" target="_blank" rel="noopener">LinkedIn</a>, <a href="mailto:alexogerardi@gmail.com">alexogerardi@gmail.com</a></p>
+    </section>
+
+    <section class="how-sec">
+      <h2>How the pieces fit</h2>
+      <figure class="how-diagram">
+        <svg viewBox="0 0 940 360" role="img" aria-label="Data flows from public sources through scheduled GitHub Actions into static files, which the browser loads. A lease PDF goes straight into the browser and nowhere else.">
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="hd-arrowhead"/></marker></defs>
+          <text x="20" y="22" class="hd-col">Public sources</text>
+          <text x="260" y="22" class="hd-col">Scheduled jobs</text>
+          <text x="500" y="22" class="hd-col">Static files</text>
+          <text x="740" y="22" class="hd-col">Visitor's browser</text>
+          <g class="hd-box"><rect x="20" y="44" width="190" height="64"/><text x="34" y="70">Oklahoma Corporation</text><text x="34" y="90">Commission well files</text></g>
+          <g class="hd-box"><rect x="20" y="132" width="190" height="64"/><text x="34" y="158">FRED: WTI and</text><text x="34" y="178">Henry Hub prices</text></g>
+          <g class="hd-box hd-job"><rect x="260" y="44" width="190" height="64"/><text x="274" y="70">build_occ_data.py</text><text x="274" y="90" class="hd-small">GitHub Action, monthly</text></g>
+          <g class="hd-box hd-job"><rect x="260" y="132" width="190" height="64"/><text x="274" y="158">update_prices.py</text><text x="274" y="178" class="hd-small">GitHub Action, weekly</text></g>
+          <g class="hd-box"><rect x="500" y="44" width="190" height="64"/><text x="514" y="70">data/ok/</text><text x="514" y="90" class="hd-small">one file per county</text></g>
+          <g class="hd-box"><rect x="500" y="132" width="190" height="64"/><text x="514" y="158">data/prices.json</text><text x="514" y="178" class="hd-small">30-day averages</text></g>
+          <g class="hd-box"><rect x="500" y="220" width="190" height="64"/><text x="514" y="246">index.html, css/, js/</text><text x="514" y="266" class="hd-small">GitHub Pages</text></g>
+          <g class="hd-box hd-browser"><rect x="740" y="44" width="180" height="240"/>
+            <text x="754" y="72">calc.js</text><text x="754" y="90" class="hd-small">decline and royalty engine</text>
+            <text x="754" y="124">wells.js</text><text x="754" y="142" class="hd-small">section lookup</text>
+            <text x="754" y="176">lease.js</text><text x="754" y="194" class="hd-small">clause rules</text>
+            <text x="754" y="228">pdf.js, tesseract.js</text><text x="754" y="246" class="hd-small">read and OCR PDFs locally</text></g>
+          <g class="hd-box hd-private"><rect x="500" y="306" width="190" height="44"/><text x="514" y="333">Your lease PDF</text></g>
+          <path d="M210,76 L256,76" class="hd-arrow" marker-end="url(#arr)"/>
+          <path d="M210,164 L256,164" class="hd-arrow" marker-end="url(#arr)"/>
+          <path d="M450,76 L496,76" class="hd-arrow" marker-end="url(#arr)"/>
+          <path d="M450,164 L496,164" class="hd-arrow" marker-end="url(#arr)"/>
+          <path d="M690,76 L736,76" class="hd-arrow" marker-end="url(#arr)"/>
+          <path d="M690,164 L736,164" class="hd-arrow" marker-end="url(#arr)"/>
+          <path d="M690,252 L736,252" class="hd-arrow" marker-end="url(#arr)"/>
+          <path d="M690,328 L830,328 L830,288" class="hd-arrow hd-arrow-private" marker-end="url(#arr)"/>
+          <text x="700" y="350" class="hd-small hd-note">read on the device, never uploaded</text>
+        </svg>
+      </figure>
+    </section>
+
+    <section class="how-sec">
+      <h2>The math</h2>
+      <p>Production is projected month by month. Each month's volume is the exact area under the well's decline curve for that month, using the closed-form integral of either an exponential or an Arps hyperbolic curve that switches to a terminal exponential rate, the convention in reserve reports. Holding a well's starting rate flat for a whole year, a common shortcut, overstates first-year volume by about 15% at a 25% exponential decline and by about 90% at a 70% hyperbolic decline, so MineralCalc doesn't use it.</p>
+      <pre class="how-formula">royalty decimal   = net mineral acres ÷ unit acres × lease royalty
+monthly volume    = initial rate × wells × 365 × [Cum(t₂) − Cum(t₁)]
+monthly royalty   = volume × price × decimal × (1 − taxes) × (1 − deductions)
+present value     = Σ monthly royalty ÷ (1 + r)^((month + ½) ÷ 12)</pre>
+      <p>Oklahoma's 5% gross production tax steps to 7% at each well's 36th month, including wells that come online later in the development schedule. Every view on the site (results, chart, sensitivity table, bonus comparison, sell-or-hold, PDF) reads from the same monthly projection, so they can't disagree.</p>
+    </section>
+
+    <section class="how-sec">
+      <h2>Private by construction</h2>
+      <p>The Lease Analyzer reads a PDF with a copy of pdf.js that ships with the site. Recorded county documents are often scans with no text layer, so when it finds none it reads the pages with tesseract.js, also on the device, and loads that only when a scan appears. Nothing is sent anywhere: there is no server to send it to. Inputs are saved only in the visitor's own browser so they come back on the next visit.</p>
+    </section>
+
+    <section class="how-sec">
+      <h2>Real Oklahoma data</h2>
+      <p>The well lookup uses the Oklahoma Corporation Commission's completion and intent-to-drill files. The OCC doesn't allow a web page to query those files directly, so a GitHub Action downloads them each month, keeps completions since 2010 that report a test rate, and writes one small file per county. A lookup loads only the county it needs. The default oil and gas prices come the same way, weekly, from the Federal Reserve Bank of St. Louis.</p>
+      <p>Initial test rates are a well's best day, not its average, and the page says so wherever it uses one.</p>
+    </section>
+
+    <section class="how-sec">
+      <h2>Judgment calls in the Lease Analyzer</h2>
+      <p>The analyzer matches lease language with rules, not a language model, and every finding quotes the text it matched. The rules are deliberately lopsided: telling an owner a clause protects them when it doesn't is far worse than an unnecessary warning, so a provision only counts as favorable on explicit language.</p>
+      <ul class="how-list">
+        <li>"Free of cost to Lessor" in the Producers 88 form describes oil delivered in kind, not a royalty free of deductions, and is not graded as one.</li>
+        <li>A royalty "free of the costs of drilling" protects nothing; drilling costs never come out of a royalty.</li>
+        <li>When a printed form allows deductions and a typed rider forbids them, the analyzer reports the conflict rather than picking a side.</li>
+        <li>A pooling cap alone is standard printed-form language and is noted, not praised.</li>
+        <li>The leased tract's acreage is never used as the spacing unit, because they are different numbers.</li>
+      </ul>
+    </section>
+
+    <section class="how-sec">
+      <h2>Testing</h2>
+      <p>The calculation engine, lease rules and section parser are plain functions with no page code in them, so they run under Node's test runner. The engine is checked against closed-form results and against numerical integration of its own decline curves. The analyzer is checked against a set of sample leases, each written to exercise one family of real-world wording; every miss found in review becomes a new sample. A browser test then loads the site on a desktop, a tablet and two phone sizes and checks the layout, the menu, the calculator, the well lookup and the analyzer. Both run on every change.</p>
+    </section>
+
+    <section class="how-sec how-built-with">
+      <h2>Built with</h2>
+      <p>Plain HTML, CSS and JavaScript with no framework or build step; pdf.js and tesseract.js for documents; Python for the data jobs; GitHub Pages and GitHub Actions for hosting and scheduling; and <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a> as a pair programmer throughout. The source is on <a href="https://github.com/aogerardi/mineralcalc" target="_blank" rel="noopener">GitHub</a>.</p>
+      <p><a href="#calculator" onclick="showView('main'); setTimeout(()=>document.getElementById('calculator').scrollIntoView({behavior:SCROLL_B}),50); return false;">Back to the calculator</a></p>
+    </section>
+  </article>
 </div>
 
 <!-- ===== FOOTER ===== -->

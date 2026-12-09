@@ -574,7 +574,69 @@
     }).filter(Boolean);
   }
 
-  const api = { normalizeLeaseText, extractLeaseTerms, analyzeLeaseClauses, LEASE_RULES };
+  /* ----- Rider builder -----
+     Sample addendum language for each provision the review flagged as costly or
+     worth negotiating. Written in plain drafting style for an owner to take to
+     an attorney or a landman; it is a starting point for a conversation, not a
+     form to sign. Ordered the way a lease is usually read. */
+  const RIDER_CLAUSES = {
+    deductions: {
+      heading: 'Royalty free of post-production costs',
+      text: 'Notwithstanding anything to the contrary in this lease, all royalties shall be calculated on the gross proceeds received by Lessee, or by any affiliate of Lessee, in an arm\'s-length sale, and shall be free of all costs and expenses of production and post-production, including gathering, compression, dehydration, treating, processing, transportation and marketing, whether incurred before or after the point of sale.',
+    },
+    pugh: {
+      heading: 'Release of undeveloped acreage and depths',
+      text: 'At the end of the primary term, or of any continuous development period, whichever is later, this lease shall terminate as to all lands not included in a unit then producing in paying quantities, and as to all depths more than 100 feet below the deepest depth drilled in each such unit. Lessee shall deliver a recordable release of the terminated lands and depths within 60 days.',
+    },
+    pooling: {
+      heading: 'Limits on pooling',
+      text: 'Lessee may not pool or unitize the leased premises into a unit larger than 640 acres for a horizontal well, or the spacing set by the Oklahoma Corporation Commission if smaller. Production shall be allocated to the leased premises in the proportion that its surface acreage bears to the total surface acreage in the unit.',
+    },
+    shutin: {
+      heading: 'Shut-in limit',
+      text: 'Shut-in royalty shall be $25.00 per net mineral acre per year, paid within 30 days after a well is shut in and annually thereafter. This lease may not be maintained by shut-in payments for more than two cumulative years.',
+    },
+    warranty: {
+      heading: 'No warranty of title',
+      text: 'This lease is made without warranty of title, express or implied. If Lessor owns less than the entire mineral interest in the leased premises, royalties and any bonus shall be reduced proportionately, and that reduction shall be Lessee\'s sole remedy.',
+    },
+    freeuse: {
+      heading: 'Free use limited to the leased premises',
+      text: 'Lessee\'s free use of oil, gas and water is limited to operations on the leased premises. Lessee shall not use water from any domestic well, stock pond or other water source of Lessor without Lessor\'s written consent.',
+    },
+    continuous: {
+      heading: 'Continuous development',
+      text: 'After the primary term, this lease shall remain in force as to lands outside producing units only so long as Lessee commences drilling a new well within 180 days after completing the previous well.',
+    },
+    surface: {
+      heading: 'Surface protection',
+      text: 'Lessee shall pay Lessor for all damage to the surface, growing crops, livestock, fences and improvements caused by its operations, shall bury pipelines below plow depth, and shall restore the surface as nearly as practicable to its original condition when operations end.',
+    },
+    payment: {
+      heading: 'Timely payment',
+      text: 'Royalties shall be paid within 120 days after the first sale of production and within 60 days after the end of each month thereafter. Royalties not paid when due shall bear interest at the rate provided by Oklahoma law for late royalty payments.',
+    },
+    assignment: {
+      heading: 'Notice of assignment',
+      text: 'No assignment of this lease or of any interest in it shall bind Lessor until Lessor receives written notice of the assignment and a copy of the recorded instrument.',
+    },
+  };
+
+  function buildRider(findings, terms) {
+    const flagged = new Set((findings || []).filter(f => f.verdict === 'bad' || f.verdict === 'warn').map(f => f.id));
+    const paragraphs = Object.keys(RIDER_CLAUSES)
+      .filter(id => flagged.has(id))
+      .map((id, i) => ({ id, n: i + 1, heading: RIDER_CLAUSES[id].heading, text: RIDER_CLAUSES[id].text }));
+    const t = terms || {};
+    const desc = [t.legal && t.legal.value, t.county && t.county.value].filter(Boolean).join(', ');
+    return {
+      title: 'Exhibit A: Addendum to Oil and Gas Lease',
+      recital: `This addendum is attached to and made part of the Oil and Gas Lease${t.date ? ' dated the ' + t.date.value : ''} between the undersigned Lessor and Lessee${desc ? ', covering lands in ' + desc : ''}. Where this addendum conflicts with the printed lease, this addendum controls.`,
+      paragraphs,
+    };
+  }
+
+  const api = { normalizeLeaseText, extractLeaseTerms, analyzeLeaseClauses, LEASE_RULES, RIDER_CLAUSES, buildRider };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MCLease = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

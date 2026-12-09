@@ -301,6 +301,9 @@ def main() -> int:
             "file": path.name,
             "sections": len(sections),
             "kb": round(size / 1024),
+            # Townships with any record, so the township map can load every
+            # county a township straddles without downloading the whole state
+            "twps": sorted({trs[3:] for trs in sections}),
         })
 
     (OUT / "index.json").write_text(json.dumps(index, separators=(",", ":")), encoding="utf-8")

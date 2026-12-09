@@ -9,6 +9,7 @@ const DEFAULTS = {
   postProdEnabled: false, postProdRate: 15, discountRate: 10,
   stateCode: 'OK', okNewWell: true,
   declineModel: 'hyp', bFactor: 1.1, terminalDecline: 6,
+  futureWells: [],   // [{count, year}] — always replaced, never mutated (DEFAULTS shares the array)
 };
 let S = { ...DEFAULTS };
 let dcalcTab    = 'manual';
@@ -49,18 +50,18 @@ function update() {
 
   set('r-monthly',    fmt(r.monthlyNetRoyalty));
   set('r-annual',     fmt(r.annualNetYear1));
-  set('r-cumLbl',        S.yearsModel + '-Year Cumulative');
+  set('r-cumLbl',        S.yearsModel + '-year total');
   set('r-cumulative',    fmt(r.cumulativeTotal));
   set('r-avgAnnual',     fmt(r.cumulativeTotal / S.yearsModel));
-  set('r-avgAnnualSub',  `${S.declineRate}% yr-1 decline (${S.declineModel === 'hyp' ? 'hyperbolic' : 'exponential'}) · ${S.yearsModel}-yr average`);
+  set('r-avgAnnualSub',  `Over ${S.yearsModel} years, ${S.declineRate}% first-year decline (${S.declineModel === 'hyp' ? 'hyperbolic' : 'exponential'})`);
   set('r-npv',           fmt(r.npv));
   const npvNote = document.querySelector('#r-npvLbl .npv-disc-note');
   if (npvNote) npvNote.textContent = `(${S.discountRate}% discount)`;
-  const taxNote = 'Average of the first 12 months · after ' + getSevDisplay() + ' severance + ' + fmtP(S.adValoremTax) + ' ad valorem'
-    + (S.postProdEnabled ? ` + ${S.postProdRate}% post-prod deductions` : '')
-    + (r.firstMonthNet > r.monthlyNetRoyalty * 1.02 ? ` · first month ≈ ${fmt(r.firstMonthNet)}` : '');
+  const taxNote = 'Average of the first 12 months, after ' + getSevDisplay() + ' severance and ' + fmtP(S.adValoremTax) + ' other taxes'
+    + (S.postProdEnabled ? ` and ${S.postProdRate}% deductions` : '')
+    + (r.firstMonthNet > r.monthlyNetRoyalty * 1.02 ? `. The first month pays about ${fmt(r.firstMonthNet)}.` : '.');
   set('r-taxNote', taxNote);
-  set('declineTaxNote', r.tiered ? ' Years 1–3 taxed at 5% severance (OK new-well rate); 7% from year 4.' : '');
+  set('declineTaxNote', r.tiered ? ' Oklahoma tax is 5% for each well’s first 36 months, then 7%.' : '');
 
   set('r-royaltyDecimal', fmtD(r.rd));
   set('r-effPrice',       '$' + r.ep.toFixed(2) + pu);
@@ -76,13 +77,14 @@ function update() {
   const du = S.commodity === 'oil' ? 'BOE' : 'MCF';
   const ppdTerm = S.postProdEnabled ? ` × <b>(1 − ${S.postProdRate}% deductions)</b>` : '';
   const y1Term = r.y1Factor < 0.9995 ? ` × ${r.y1Factor.toFixed(3)} yr-1 decline factor` : '';
+  const devNote = r.hasFutureWells ? `<br><span class="formula-note">Year 1 also includes any planned wells that start in year 1.</span>` : '';
   $('formulaBox').innerHTML =
     `(<b>${S.production.toLocaleString()} ${du}/day × ${S.numWells} well${S.numWells > 1 ? 's' : ''} × 365 days${y1Term}</b>) ×` +
     ` <b>$${r.ep.toFixed(2)}${pu}</b> × <b>${fmtD(r.rd, 6)} royalty decimal</b>` +
     ppdTerm +
     ` × <b>(1 − ${fmtP(S.severanceTax + S.adValoremTax, 3)} taxes)</b>` +
     ` ÷ 12 = <b>$${Math.round(r.monthlyNetRoyalty).toLocaleString()}/mo</b>` +
-    ` (× 12 = <b>$${Math.round(r.annualNetYear1).toLocaleString()}/yr</b>)`;
+    ` (× 12 = <b>$${Math.round(r.annualNetYear1).toLocaleString()}/yr</b>)` + devNote;
 
   const valLow  = r.annualNetYear1 * 3;
   const valHigh = r.annualNetYear1 * 5;
@@ -90,11 +92,14 @@ function update() {
   set('r-valuePerNMA', S.nma > 0 ? '= ' + fmt(valLow / S.nma) + ' – ' + fmt(valHigh / S.nma) + ' per NMA' : '');
 
   set('declineModelNote', S.declineModel === 'hyp' ? `Hyperbolic (Arps, b=${S.bFactor}, ${S.terminalDecline}% terminal)` : 'Exponential');
-  set('sensTaxNote', r.tiered ? ' | Figures use the year-1 severance rate (5%, OK new-well); production after 36 months is taxed at 7%.' : '');
+  set('sensTaxNote', r.tiered ? ' Year 1 is taxed at the 5% new-well rate.' : '');
 
   renderSensitivity(r);
   renderDecline(r.schedule, r.monthlyNetRoyalty * 12, r.rd);
   updateBonus(r);
+  updateSell(r);
+  renderHeroPlat(r);
+  set('mrb-monthly', fmt(r.monthlyNetRoyalty));
   announceResults(r);
   if ($('cvBody').classList.contains('open')) runCheckVerifier();
   saveScenario();
@@ -166,7 +171,7 @@ function renderDecline(schedule, baseAnnual, rd = 0) {
     const tr         = document.createElement('tr');
     tr.innerHTML = `
       <th scope="row" class="row-hdr">Year ${row.year}</th>
-      <td>${Math.round(row.dailyProd * S.numWells).toLocaleString()} ${unit}</td>
+      <td>${Math.round(row.dailyTotal).toLocaleString()} ${unit}</td>
       <td>${fmt(grossRoy)}</td>
       <td>${fmt(row.netRoy)}</td>
       <td>${fmt(row.cumulative)}</td>
@@ -182,19 +187,198 @@ function renderDecline(schedule, baseAnnual, rd = 0) {
   }
 }
 
+/* Income over time: annual net royalty as bars, running total as a line on its
+   own scale. Drawn as SVG so it stays sharp, prints, and needs no library. */
 function renderDeclineChart(schedule) {
-  const container = $('chartBars');
-  if (!container) return;
-  const maxR = Math.max(...schedule.map(r => r.netRoy));
-  const maxPx = 150;
-  container.innerHTML = schedule.map(row => {
-    const px = maxR > 0 ? Math.max(2, Math.round((row.netRoy / maxR) * maxPx)) : 2;
-    return `<div class="chart-col">
-      <div class="chart-bar-val">${fmtK(row.netRoy)}</div>
-      <div class="chart-bar" style="height:${px}px" title="Year ${row.year}: ${fmt(row.netRoy)}"></div>
-      <div class="chart-bar-yr">Yr ${row.year}</div>
-    </div>`;
+  const el = $('incomeChart');
+  if (!el || !schedule.length) return;
+  const W = Math.max(320, el.clientWidth || 900), H = W < 560 ? 240 : 300;
+  const pad = { l: W < 560 ? 46 : 64, r: W < 560 ? 46 : 70, t: 18, b: 34 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const n = schedule.length;
+  const maxBar = Math.max(...schedule.map(y => y.netRoy)) || 1;
+  const maxCum = schedule.at(-1).cumulative || 1;
+  const nice = v => { const p = Math.pow(10, Math.floor(Math.log10(v))); const m = v / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
+  const barTop = nice(maxBar), cumTop = nice(maxCum);
+  const slot = iw / n, bw = Math.max(4, Math.min(46, slot * 0.62));
+  const x = i => pad.l + slot * i + slot / 2;
+  const yB = v => pad.t + ih - (v / barTop) * ih;
+  const yC = v => pad.t + ih - (v / cumTop) * ih;
+  const money = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e3 ? '$' + Math.round(v / 1e3) + 'K' : '$' + Math.round(v);
+  let g = '';
+  for (let k = 0; k <= 4; k++) {
+    const v = barTop * k / 4, yy = yB(v);
+    g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${yy}" y2="${yy}" class="ic-grid"/>`;
+    g += `<text x="${pad.l - 8}" y="${yy + 4}" class="ic-axis" text-anchor="end">${money(v)}</text>`;
+    g += `<text x="${W - pad.r + 8}" y="${yC(cumTop * k / 4) + 4}" class="ic-axis ic-axis-cum">${money(cumTop * k / 4)}</text>`;
+  }
+  const step = n > 20 ? 5 : n > 10 ? 2 : 1;
+  const bars = schedule.map((y, i) => {
+    const h = Math.max(1, pad.t + ih - yB(y.netRoy));
+    const label = (i + 1) % step === 0 || i === 0 ? `<text x="${x(i)}" y="${H - 12}" class="ic-axis" text-anchor="middle">${y.year}</text>` : '';
+    return `<g class="ic-col" data-i="${i}"><rect x="${x(i) - slot / 2}" y="${pad.t}" width="${slot}" height="${ih}" class="ic-hit"/>` +
+           `<rect x="${x(i) - bw / 2}" y="${yB(y.netRoy)}" width="${bw}" height="${h}" class="ic-bar"/>${label}</g>`;
   }).join('');
+  const line = schedule.map((y, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${yC(y.cumulative).toFixed(1)}`).join(' ');
+  const dots = schedule.map((y, i) => `<circle cx="${x(i)}" cy="${yC(y.cumulative)}" r="2.5" class="ic-dot"/>`).join('');
+  el.innerHTML = `
+    <div class="ic-legend"><span class="ic-key ic-key-bar"></span>Net royalty that year <span class="ic-key ic-key-line"></span>Running total</div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Net royalty by year over ${n} years, totaling ${fmt(maxCum)}">
+      ${g}${bars}<path d="${line}" class="ic-line"/>${dots}
+      <text x="${pad.l + iw / 2}" y="${H - 0}" class="ic-axis" text-anchor="middle" dy="-0.2em"></text>
+    </svg>
+    <div class="ic-tip" id="icTip" hidden></div>`;
+  const tip = $('icTip');
+  el.querySelectorAll('.ic-col').forEach(c => {
+    const i = +c.dataset.i, y = schedule[i];
+    const showTip = () => {
+      el.querySelectorAll('.ic-col.on').forEach(o => o.classList.remove('on'));
+      c.classList.add('on');
+      tip.hidden = false;
+      tip.innerHTML = `<b>Year ${y.year}</b><span>${fmt(y.netRoy)} net royalty</span><span>${fmt(y.cumulative)} total so far</span>` +
+        (y.wellsOn > S.numWells ? `<span>${y.wellsOn} wells producing</span>` : '');
+      const left = (x(i) / W) * el.clientWidth;
+      tip.style.left = Math.min(el.clientWidth - 170, Math.max(0, left - 85)) + 'px';
+    };
+    c.addEventListener('mouseenter', showTip);
+    c.addEventListener('click', showTip);
+  });
+  el.querySelector('svg').addEventListener('mouseleave', () => {
+    tip.hidden = true; el.querySelectorAll('.ic-col.on').forEach(o => o.classList.remove('on'));
+  });
+}
+let chartResizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(chartResizeTimer);
+  chartResizeTimer = setTimeout(() => { if (validate()) renderDeclineChart(runCalc().schedule); }, 150);
+});
+
+/* ===== HERO PLAT =====
+   The spacing unit drawn the way it appears on a plat: one section is 640 acres,
+   quartered into 160-acre quarters and 40-acre quarter-quarters. The unit is
+   outlined and the owner's net mineral acres are filled in, so the royalty
+   decimal reads as a picture before it reads as a number. */
+let heroPlatDrawn = false;
+function renderHeroPlat(r) {
+  const el = $('heroPlat'), cap = $('heroPlatCaption');
+  if (!el) return;
+  const sections = S.grossAcres > 640 ? 2 : 1;
+  const unitCells = Math.min(16 * sections, Math.max(0, S.grossAcres / 40));
+  const ownCells = Math.min(unitCells, Math.max(0, S.nma / 40));
+  const C = 64, GAP = 18, size = C * 4;
+  const W = sections * size + (sections - 1) * GAP + 2, H = size + 2;
+  // Fill order: quarter by quarter (NW, NE, SW, SE), the way acreage is described
+  const order = [];
+  for (const [qr, qc] of [[0, 0], [0, 2], [2, 0], [2, 2]])
+    for (const [rr, cc] of [[0, 0], [0, 1], [1, 0], [1, 1]]) order.push([qr + rr, qc + cc]);
+  let svg = '';
+  for (let sec = 0; sec < sections; sec++) {
+    const ox = 1 + sec * (size + GAP), oy = 1;
+    for (let k = 0; k < 16; k++) {
+      const [row, col] = order[k];
+      const idx = sec * 16 + k, x = ox + col * C, y = oy + row * C;
+      const inUnit = idx < Math.ceil(unitCells - 1e-9);
+      if (inUnit) svg += `<rect x="${x}" y="${y}" width="${C}" height="${C}" class="pl-unit"/>`;
+      const fill = Math.max(0, Math.min(1, ownCells - idx));
+      if (fill > 0) {
+        const delay = heroPlatDrawn ? 0 : 0.35 + idx * 0.06;
+        svg += `<rect x="${x + 3}" y="${y + 3}" width="${(C - 6) * fill}" height="${C - 6}" class="pl-own" style="animation-delay:${delay}s"/>`;
+      }
+      svg += `<rect x="${x}" y="${y}" width="${C}" height="${C}" class="pl-qq"/>`;
+    }
+    svg += `<line x1="${ox + 2 * C}" y1="${oy}" x2="${ox + 2 * C}" y2="${oy + size}" class="pl-q"/>` +
+           `<line x1="${ox}" y1="${oy + 2 * C}" x2="${ox + size}" y2="${oy + 2 * C}" class="pl-q"/>` +
+           `<rect x="${ox}" y="${oy}" width="${size}" height="${size}" class="pl-sec"/>`;
+    ['NW', 'NE', 'SW', 'SE'].forEach((q, i) => {
+      svg += `<text x="${ox + (i % 2 ? 3 : 1) * C}" y="${oy + (i > 1 ? 3 : 1) * C + 4}" class="pl-label">${q}/4</text>`;
+    });
+  }
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${S.nma} net mineral acres in a ${S.grossAcres}-acre spacing unit">${svg}</svg>`;
+  heroPlatDrawn = true;
+  const unitWord = S.grossAcres === 640 ? 'one section' : S.grossAcres === 1280 ? 'two sections' : `${S.grossAcres.toLocaleString()} acres`;
+  cap.innerHTML =
+    `<span class="pl-cap-line">Your ${S.nma.toLocaleString()} net mineral acres in a ${S.grossAcres.toLocaleString()}-acre unit${S.grossAcres === 640 || S.grossAcres === 1280 ? ` (${unitWord})` : ''}</span>` +
+    `<span class="pl-cap-math">${S.nma.toLocaleString()} ÷ ${S.grossAcres.toLocaleString()} × ${getRoyaltyLabel()} royalty = <b>${fmtD(r.rd, 6)}</b></span>` +
+    `<span class="pl-cap-result">About <b>${fmt(r.monthlyNetRoyalty)}</b> a month in year 1</span>`;
+}
+
+/* ===== PHONE RESULTS BAR =====
+   On a phone the results sit below a long form. While the form is on screen and
+   the results are not, a slim bar keeps the headline number in view. */
+function initMobileResultBar() {
+  const bar = $('mobileResultBar'), form = $('inputsPanel'), res = $('resultsPanel');
+  if (!bar || !form || !res || !('IntersectionObserver' in window)) return;
+  let formOn = false, resOn = false;
+  const sync = () => bar.classList.toggle('show', formOn && !resOn && currentView === 'main');
+  new IntersectionObserver(es => { es.forEach(e => { formOn = e.isIntersecting; }); sync(); }, { threshold: 0 }).observe(form);
+  new IntersectionObserver(es => { es.forEach(e => { resOn = e.isIntersecting; }); sync(); }, { threshold: 0.05 }).observe(res);
+}
+
+/* ===== PLANNED WELLS (development schedule) ===== */
+function renderFutureWells() {
+  const list = $('futureWellsList');
+  if (!list) return;
+  const rows = S.futureWells || [];
+  list.innerHTML = rows.map((f, i) => `
+    <div class="future-row">
+      <input type="number" min="1" max="30" step="1" value="${f.count}" aria-label="Number of planned wells" onchange="setFutureWell(${i}, 'count', this.value)">
+      <span>well${f.count === 1 ? '' : 's'} starting in year</span>
+      <input type="number" min="1" max="30" step="1" value="${f.year}" aria-label="Year they start" onchange="setFutureWell(${i}, 'year', this.value)">
+      <button type="button" class="future-remove" onclick="removeFutureWell(${i})" aria-label="Remove this group">Remove</button>
+    </div>`).join('');
+  const total = rows.reduce((a, f) => a + f.count, 0);
+  $('addFutureBtn').textContent = rows.length ? 'Add another group' : 'Add planned wells';
+  list.classList.toggle('empty', !rows.length);
+  list.setAttribute('data-total', total);
+}
+function addFutureWell(count = 1, year = 2) {
+  S.futureWells = [...(S.futureWells || []), { count, year }];
+  suppressSave = false; clearPresetActive();
+  renderFutureWells(); update();
+}
+function setFutureWell(i, key, val) {
+  const v = Math.max(1, Math.min(30, Math.round(parseFloat(val) || 1)));
+  S.futureWells = S.futureWells.map((f, k) => k === i ? { ...f, [key]: v } : f);
+  suppressSave = false; clearPresetActive();
+  renderFutureWells(); update();
+}
+function removeFutureWell(i) {
+  S.futureWells = S.futureWells.filter((_, k) => k !== i);
+  suppressSave = false; clearPresetActive();
+  renderFutureWells(); update();
+}
+
+/* ===== SELL OR HOLD ===== */
+function updateSell(r) {
+  if (!$('sellOffer')) return;
+  const offerPerNMA = Math.max(0, parseFloat($('sellOffer').value) || 0);
+  const buyerRate = parseFloat($('sellBuyerRate').value) || 15;
+  const devRisk = (parseFloat($('sellDevRisk').value) || 0) / 100;
+  set('sellBuyerRateLabel', buyerRate + '%');
+  set('sellDevRiskLabel', Math.round(devRisk * 100) + '%');
+  const v = MCCalc.sellOrHold(S, offerPerNMA, { buyerRate, devRisk });
+  set('s-offer', fmt(v.offer));
+  set('s-offerCalc', `${fmt(offerPerNMA)} per NMA × ${S.nma.toLocaleString()} NMA`);
+  set('s-pdp', fmt(v.pdpValue));
+  set('s-dev', v.devValue > 0 ? fmt(v.devValue * devRisk) + ` (of ${fmt(v.devValue)})` : '—');
+  set('s-buyer', fmt(v.buyerValue) + ` (${fmt(v.perNMA.buyer)}/NMA)`);
+  set('s-ownerRate', S.discountRate);
+  set('s-owner', fmt(v.ownerValue) + ` (${fmt(v.perNMA.owner)}/NMA)`);
+  set('s-months', v.monthsOfIncome > 0 ? v.monthsOfIncome.toFixed(0) + ' months' : '—');
+  set('s-undisc', fmt(v.undiscounted));
+  // Bars on one scale: the offer against the buyer's value and the owner's value
+  const top = Math.max(v.offer, v.buyerValue, v.ownerValue) || 1;
+  const bar = (label, val, cls) => `<div class="sb-row"><span class="sb-label">${label}</span>` +
+    `<span class="sb-track"><span class="sb-fill ${cls}" style="width:${(val / top * 100).toFixed(1)}%"></span></span><span class="sb-val">${fmt(val)}</span></div>`;
+  $('sellBars').innerHTML = bar('Offer', v.offer, 'sb-offer') + bar('Buyer can justify', v.buyerValue, 'sb-buyer') + bar('Value to you', v.ownerValue, 'sb-owner');
+  const pctOwner = Math.round(v.offerToOwner * 100), pctBuyer = Math.round(v.offerToBuyer * 100);
+  let verdict;
+  if (v.verdict === 'none') verdict = 'Complete the calculator above to compare an offer.';
+  else if (v.verdict === 'sell') verdict = `The offer is <b>${pctOwner}% of what the minerals are worth to you</b> at a ${S.discountRate}% rate. Taking it trades future royalty for cash at a price at or above your own valuation, and moves the price and development risk to the buyer.`;
+  else if (v.verdict === 'fair' && v.offer >= v.buyerValue) verdict = `The offer is <b>above what a buyer can justify</b> on these numbers (${pctBuyer}%) and <b>${pctOwner}% of the value to you</b>. A buyer paying more than the math supports usually expects more production, higher prices or more drilling than you entered. Find out what they know before deciding.`;
+  else if (v.verdict === 'fair') verdict = `The offer is close to what a buyer can justify (<b>${pctBuyer}%</b>) and <b>${pctOwner}% of the value to you</b>. That gap is normal: buyers discount harder and pay less for wells not yet drilled. Whether to sell turns on whether you want cash now or the income stream, and how sure you are about future drilling.`;
+  else verdict = `The offer is <b>${pctBuyer}% of what a buyer can justify</b> on these assumptions and ${pctOwner}% of the value to you. Ask the buyer which production, price and discount rate they used; a counteroffer near ${fmt(v.perNMA.buyer)}/NMA is supportable on these numbers.`;
+  $('sellVerdict').innerHTML = verdict;
 }
 
 /* ===== TABLE / CHART TOGGLES ===== */
@@ -203,7 +387,7 @@ function toggleSensRows() {
   sensExpanded = !sensExpanded;
   document.querySelectorAll('.sens-outer-row').forEach(r => r.style.display = sensExpanded ? 'table-row' : 'none');
   const btn = $('sensExpandBtn');
-  btn.textContent = sensExpanded ? 'Hide ±30–40% rows ▴' : 'Show ±30–40% rows ▾';
+  btn.textContent = sensExpanded ? 'Hide ±30–40% prices' : 'Show ±30–40% prices';
   btn.setAttribute('aria-expanded', String(sensExpanded));
 }
 let declineTableVisible = false;
@@ -212,7 +396,7 @@ function toggleDeclineTable() {
   const body = $('declineSectionBody');
   body.style.maxHeight = declineTableVisible ? body.scrollHeight + 'px' : '0';
   const btn = $('declineToggleBtn');
-  btn.textContent = declineTableVisible ? 'Collapse ▴' : 'Expand ▾';
+  btn.textContent = declineTableVisible ? 'Hide the table' : 'Show the table';
   btn.setAttribute('aria-expanded', String(declineTableVisible));
 }
 
@@ -341,7 +525,7 @@ function getPrintDeclineRows(schedule, maxYears, compact = false, rd = 0) {
     const bg = row.year % 2 === 0 ? 'background:#F7F3EC;' : '';
     return `<tr style="${bg}">
       <td style="padding:${pad};border-bottom:0.5px solid #e8e0d0;font-family:sans-serif;font-size:${fs};">Year ${row.year}</td>
-      <td style="padding:${pad};border-bottom:0.5px solid #e8e0d0;font-family:sans-serif;font-size:${fs};">${Math.round(row.dailyProd * S.numWells).toLocaleString()} ${unit}</td>
+      <td style="padding:${pad};border-bottom:0.5px solid #e8e0d0;font-family:sans-serif;font-size:${fs};">${Math.round(row.dailyTotal).toLocaleString()} ${unit}</td>
       <td style="padding:${pad};border-bottom:0.5px solid #e8e0d0;font-family:sans-serif;font-size:${fs};">${fmt(grossRoyalty)}</td>
       <td style="padding:${pad};border-bottom:0.5px solid #e8e0d0;font-family:sans-serif;font-size:${fs};">${fmt(row.netRoy)}</td>
       <td style="padding:${pad};border-bottom:0.5px solid #e8e0d0;font-family:sans-serif;font-size:${fs};">${fmt(row.cumulative)}</td>
@@ -539,7 +723,9 @@ function validate() {
   }
   chk('grossAcres', 'e-grossAcres', S.grossAcres > 0, 'Must be a positive number.');
   chk('nma',        'e-nma',        S.nma > 0 && S.nma <= S.grossAcres, 'NMA must be > 0 and ≤ gross acres.');
-  chk('numWells',   'e-numWells',   S.numWells >= 1 && S.numWells <= 20, 'Enter 1–20 wells.');
+  const plannedWells = (S.futureWells || []).reduce((a, f) => a + f.count, 0);
+  chk('numWells',   'e-numWells',   S.numWells >= 0 && S.numWells <= 20 && S.numWells + plannedWells > 0,
+      S.numWells + plannedWells > 0 ? 'Enter 0–20 wells.' : 'Enter at least one well, producing or planned.');
   chk('production', 'e-production', S.production > 0, 'Must be a positive number.');
   chk('commodityPrice','e-commodityPrice', S.commodityPrice > 0, 'Must be a positive number.');
   chk('severanceTax', 'e-severanceTax', S.severanceTax >= 0 && S.severanceTax <= 25, 'Enter a rate between 0 and 25%.');
@@ -783,6 +969,8 @@ function applyPreset(key, btn) {
   S.commodityPrice = ps.commodityPrice;
   S.priceScenario = '0';
   S.okNewWell     = ps.okNewWell;
+  S.futureWells   = [];
+  renderFutureWells();
 
   $('reportName').value     = ps.reportName;
   $('grossAcres').value     = ps.grossAcres;
@@ -1032,12 +1220,15 @@ function setCommodity(type, userClick = false) {
   if (type !== prev && S.stateCode !== 'custom') setState(S.stateCode, false);
   if (dcalcTab === 'calc')    updateDcalcLabels();
   if (dcalcTab === 'history') updateDcalcHistLabels();
+  updatePriceNote();
   update();
 }
 
 /* ===== RESET ===== */
 function resetDefaults() {
-  S = { ...DEFAULTS };
+  S = { ...DEFAULTS, futureWells: [] };
+  if ($('sellOffer')) { $('sellOffer').value = 5000; $('sellBuyerRate').value = 15; $('sellDevRisk').value = 50; }
+  renderFutureWells();
   clearScenario();
   dismissRestoreNote();
   // Drop shared-link params so a refresh doesn't resurrect the shared scenario
@@ -1101,7 +1292,7 @@ function copyResults() {
     `Net Mineral Acres:    ${S.nma}`,
     `Royalty Rate:         ${(S.royaltyRate * 100).toFixed(4)}%`,
     `Royalty Decimal:      ${fmtD(r.rd)}`,
-    `Wells:                ${S.numWells}`,
+    `Wells:                ${S.numWells}${S.futureWells.length ? ' producing + ' + S.futureWells.map(f => `${f.count} in year ${f.year}`).join(', ') + ' planned' : ''}`,
     `Production:           ${S.production} ${unit} per well`,
     `Decline Rate:         ${S.declineRate}%/year (${getDeclineModelLabel()})`,
     `Effective Price:      $${r.ep.toFixed(2)}/${S.commodity === 'oil' ? 'BBL' : 'MCF'}`,
@@ -1144,6 +1335,7 @@ function shareResults() {
     state: S.stateCode, oknew: S.okNewWell ? 1 : 0,
     disc: S.discountRate,
     ...(S.declineModel === 'hyp' ? { dm: 'hyp', b: S.bFactor, term: S.terminalDecline } : {}),
+    ...(S.futureWells.length ? { fw: S.futureWells.map(f => `${f.count}@${f.year}`).join(',') } : {}),
     ...(S.postProdEnabled ? { ppd: 1, ppdrate: S.postProdRate } : {}),
     ...(S.priceScenario === 'custom' && S.priceCustom ? { custprice: S.priceCustom } : {}),
     ...($('reportName').value.trim() ? { name: $('reportName').value.trim() } : {}),
@@ -1165,6 +1357,7 @@ function shareResults() {
 
 /* ===== STATE → DOM SYNC (URL load + scenario restore) ===== */
 function applyStateToDOM() {
+  renderFutureWells();
   $('grossAcres').value      = S.grossAcres;
   syncAcreChips(S.grossAcres);
   $('nma').value             = S.nma;
@@ -1236,7 +1429,8 @@ function loadFromURL() {
   S.grossAcres      = n('acres',   DEFAULTS.grossAcres, 0.001, 1e7);
   S.nma             = n('nma',     DEFAULTS.nma, 0.001, 1e7);
   S.royaltyRate     = n('royalty', DEFAULTS.royaltyRate, 0.0001, 0.9999);
-  S.numWells        = Math.round(n('wells', DEFAULTS.numWells, 1, 20));
+  S.numWells        = Math.round(n('wells', DEFAULTS.numWells, 0, 20));
+  S.futureWells     = parseFutureWells(p.get('fw'));
   S.commodity       = pick('commodity', ['oil', 'gas'], DEFAULTS.commodity);
   S.production      = n('prod',    DEFAULTS.production, 0.01, 1e7);
   S.declineRate     = Math.round(n('decline', DEFAULTS.declineRate, 0, 80));
@@ -1268,6 +1462,16 @@ function loadFromURL() {
   return true;
 }
 
+// "2@3,1@5" → [{count:2, year:3}, {count:1, year:5}], clamped, at most 6 groups
+function parseFutureWells(raw) {
+  if (!raw) return [];
+  const list = Array.isArray(raw) ? raw : String(raw).split(',').map(x => { const [c, y] = x.split('@'); return { count: c, year: y }; });
+  return list.slice(0, 6).map(f => ({
+    count: Math.max(1, Math.min(30, Math.round(parseFloat(f.count) || 0))),
+    year: Math.max(1, Math.min(30, Math.round(parseFloat(f.year) || 0))),
+  })).filter(f => f.count > 0 && f.year > 0);
+}
+
 /* ===== SCENARIO PERSISTENCE ===== */
 // Returning users keep their inputs — saved locally in this browser only
 let suppressSave = false;   // true while programmatically loading a URL/saved scenario
@@ -1275,15 +1479,18 @@ function saveScenario() {
   if (suppressSave) return;  // viewing someone's share link must not clobber your own saved inputs
   try {
     // A default, untouched scenario isn't worth restoring — keep storage clean
-    const isDefault = Object.keys(DEFAULTS).every(k => S[k] === DEFAULTS[k])
+    const same = (a, b) => Array.isArray(a) ? JSON.stringify(a) === JSON.stringify(b) : a === b;
+    const isDefault = Object.keys(DEFAULTS).every(k => same(S[k], DEFAULTS[k]))
       && !$('reportName').value.trim()
-      && $('bonusPerNMA').value == 500 && $('bonusLeaseTerm').value == 3;
+      && $('bonusPerNMA').value == 500 && $('bonusLeaseTerm').value == 3
+      && $('sellOffer').value == 5000 && $('sellBuyerRate').value == 15 && $('sellDevRisk').value == 50;
     if (isDefault) { localStorage.removeItem('mc_scenario'); return; }
     localStorage.setItem('mc_scenario', JSON.stringify({
       ...S,
       reportName: $('reportName').value,
       bonusPerNMA: $('bonusPerNMA').value,
       bonusLeaseTerm: $('bonusLeaseTerm').value,
+      sellOffer: $('sellOffer').value, sellBuyerRate: $('sellBuyerRate').value, sellDevRisk: $('sellDevRisk').value,
     }));
   } catch {}
 }
@@ -1292,6 +1499,8 @@ function restoreScenario() {
   try { saved = JSON.parse(localStorage.getItem('mc_scenario')); } catch {}
   if (!saved || typeof saved !== 'object' || !(saved.grossAcres > 0)) return false;
   Object.keys(DEFAULTS).forEach(k => { if (saved[k] !== undefined) S[k] = saved[k]; });
+  S.futureWells = parseFutureWells(saved.futureWells || []);
+  ['sellOffer', 'sellBuyerRate', 'sellDevRisk'].forEach(k => { if (saved[k] !== undefined && $(k)) $(k).value = saved[k]; });
   if (typeof saved.reportName === 'string') $('reportName').value = saved.reportName.slice(0, 200);
   if (saved.bonusPerNMA !== undefined) $('bonusPerNMA').value = saved.bonusPerNMA;
   if (saved.bonusLeaseTerm !== undefined) $('bonusLeaseTerm').value = saved.bonusLeaseTerm;
@@ -1399,9 +1608,13 @@ function showView(tab, pushHistory = true) {
   $('main-view').style.display      = tab === 'main'      ? '' : 'none';
   $('education-view').style.display = tab === 'education' ? 'block' : 'none';
   $('analyzer-view').style.display  = tab === 'analyzer'  ? 'block' : 'none';
+  $('how-view').style.display       = tab === 'how'       ? 'block' : 'none';
   document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('nav-active'));
   if (tab === 'education') $('nav-edu').classList.add('nav-active');
   if (tab === 'analyzer')  $('nav-analyzer').classList.add('nav-active');
+  if (tab === 'how')       $('nav-how').classList.add('nav-active');
+  const bar = $('mobileResultBar');
+  if (bar && tab !== 'main') bar.classList.remove('show');
   $('navLinks').classList.remove('open');
   const navBtn = document.querySelector('.nav-toggle');
   if (navBtn) navBtn.setAttribute('aria-expanded', 'false');
@@ -1417,7 +1630,7 @@ function showView(tab, pushHistory = true) {
 
 const viewFromHash = () => {
   const h = window.location.hash.slice(1);
-  return (h === 'education' || h === 'analyzer') ? h : 'main';
+  return (h === 'education' || h === 'analyzer' || h === 'how') ? h : 'main';
 };
 
 window.addEventListener('popstate', e => {
@@ -1508,6 +1721,22 @@ async function runWellLookup() {
     const sec = data.sections[parsed.key];
     let hits = sec && sec.w ? sec.w.slice() : [];
     const permits = sec && sec.p ? sec.p.slice() : [];
+    // Every county this township has records in, so the map isn't cut off at a
+    // county line (index.json lists each county's townships)
+    const twpFiles = [...new Set([chosen, ...idx.counties.filter(c => (c.twps || []).includes(parsed.twpRange)).map(c => c.file)])];
+    const twpData = await Promise.all(twpFiles.map(f => fetchCounty(f).catch(() => null)));
+    const merged = {};
+    twpData.forEach((d, i) => {
+      if (!d) return;
+      for (const [k, v] of Object.entries(d.sections)) {
+        if (!k.endsWith(parsed.twpRange)) continue;
+        const prev = merged[k];
+        merged[k] = prev
+          ? { ...prev, w: [...(prev.w || []), ...(v.w || [])], p: [...(prev.p || []), ...(v.p || [])] }
+          : { ...v, county: d.county, file: twpFiles[i] };
+      }
+    });
+    lastTownship = { parsed, merged, counties: twpData.filter(Boolean).map(d => d.county) };
     let nearby = [];
     if (!hits.length) {
       for (const [k, v] of Object.entries(data.sections)) {
@@ -1523,6 +1752,55 @@ async function runWellLookup() {
   }
 }
 
+/* ===== TOWNSHIP MAP =====
+   The searched township as a 6×6 grid in survey order. Shading counts OCC
+   completions since 2010 in each section; a ring marks permits that have not
+   been completed yet. Clicking a section looks it up. */
+let lastTownship = null;
+function townshipMapHTML(parsed) {
+  if (!lastTownship || lastTownship.parsed.twpRange !== parsed.twpRange) return '';
+  const { merged, counties } = lastTownship;
+  const rows = MCWells.townshipCells(parsed.twpRange, merged);
+  const level = n => n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4;
+  const [t, r] = parsed.twpRange.split('-');
+  const cells = rows.flat().map(c => {
+    const here = c.key === parsed.key;
+    const label = `Section ${c.sec}: ${c.wells} completion${c.wells === 1 ? '' : 's'}${c.permits ? `, ${c.permits} permit${c.permits === 1 ? '' : 's'} not yet completed` : ''}${here ? ' (selected)' : ''}`;
+    return `<button type="button" class="twp-cell lv${level(c.wells)}${here ? ' here' : ''}" title="${label}" aria-label="${label}"
+      onclick="lookupTownshipSection(${c.sec})"><span class="twp-num">${c.sec}</span>${c.wells ? `<span class="twp-n">${c.wells}</span>` : ''}${c.permits ? '<span class="twp-p" aria-hidden="true"></span>' : ''}</button>`;
+  }).join('');
+  const total = rows.flat().reduce((a, c) => a + c.wells, 0);
+  const permits = rows.flat().reduce((a, c) => a + c.permits, 0);
+  return `<div class="twp-wrap">
+    <div class="twp-map" role="group" aria-label="Township ${t}, Range ${r}">${cells}</div>
+    <div class="twp-side">
+      <div class="twp-title">T${+t.slice(0, -1)}${t.slice(-1)} R${+r.slice(0, -1)}${r.slice(-1)}</div>
+      <div class="twp-sub">${counties.map(titleCase).join(' and ')} ${counties.length > 1 ? 'counties' : 'County'}</div>
+      <div class="twp-stats">${total} completion${total === 1 ? '' : 's'} since 2010 · ${permits} pending permit${permits === 1 ? '' : 's'}</div>
+      <div class="twp-legend">
+        <span><i class="twp-key lv1"></i>1</span><span><i class="twp-key lv2"></i>2–3</span><span><i class="twp-key lv3"></i>4–6</span><span><i class="twp-key lv4"></i>7+ wells</span>
+        <span><i class="twp-key twp-key-p"></i>permit not yet completed</span>
+      </div>
+      <div class="twp-hint">Select a section to look it up.</div>
+    </div>
+  </div>`;
+}
+function lookupTownshipSection(sec) {
+  if (!lastTownship) return;
+  const { parsed, merged } = lastTownship;
+  const key = `${String(sec).padStart(2, '0')}-${parsed.twpRange}`;
+  const entry = merged[key];
+  if (entry && entry.file && $('wellLookupCounty').value !== entry.file) $('wellLookupCounty').value = entry.file;
+  const [t, r] = parsed.twpRange.split('-');
+  $('wellLookupInput').value = `${sec}-${+t.slice(0, -1)}${t.slice(-1)}-${+r.slice(0, -1)}${r.slice(-1)}`;
+  runWellLookup();
+}
+function addPermitsAsPlanned(n) {
+  addFutureWell(n, 2);
+  wlStatus(`Added ${n} permitted well${n === 1 ? '' : 's'} to the schedule, starting in year 2. Change the year under "Wells still to be drilled"` +
+    (S.numWells > 0 ? ', and set wells producing now to 0 if nothing is producing yet.' : '.'));
+}
+
 function renderWellLookup(parsed, wells, permits, nearby, countyName, idx) {
   const out = $('wellLookupResults');
   const useNearby = !wells.length && nearby.length;
@@ -1530,7 +1808,7 @@ function renderWellLookup(parsed, wells, permits, nearby, countyName, idx) {
 
   if (!set.length && !permits.length) {
     wlStatus(`No OCC completions or recent permits found in ${parsed.pretty}. That usually means the section is undrilled — use a nearby analog well as your starting assumption.`, true);
-    out.innerHTML = '';
+    out.innerHTML = townshipMapHTML(parsed);
     return;
   }
 
@@ -1561,6 +1839,7 @@ function renderWellLookup(parsed, wells, permits, nearby, countyName, idx) {
     : (set.length > applyWells
         ? `<div class="wl-src" style="margin-top:6px;">${set.length} well${set.length > 1 ? 's' : ''} total on record; ${applyWells} completed in the last 5 years. Older wells are well down their decline curves, so modeling all of them at an initial rate would overstate income — raise the well count yourself if the whole unit really is producing at similar rates.</div>`
         : '');
+  const pendingN = MCWells.pendingPermits({ w: wells, p: permits }).length;
   const summary = set.length && applyRate > 0 ? `
     <div class="wl-summary">
       <div class="wl-summary-row">
@@ -1572,6 +1851,10 @@ function renderWellLookup(parsed, wells, permits, nearby, countyName, idx) {
         Use ${applyRate.toLocaleString()} ${isGassy ? 'mcf/d' : 'bbl/d'} × ${applyWells} well${applyWells > 1 ? 's' : ''} in the calculator →
       </button>
       ${olderNote}
+    </div>` : '';
+  const permitBlock = pendingN ? `<div class="wl-permits">
+      <span>${pendingN} well${pendingN === 1 ? ' is' : 's are'} permitted in ${parsed.pretty} but not completed yet.</span>
+      <button class="wl-apply wl-apply-alt" onclick="addPermitsAsPlanned(${pendingN})">Add ${pendingN === 1 ? 'it as a planned well' : 'them as planned wells'}</button>
     </div>` : '';
 
   const rows = set.slice(0, 30).map(w => `
@@ -1585,17 +1868,29 @@ function renderWellLookup(parsed, wells, permits, nearby, countyName, idx) {
       <td class="num">${w.type === 'H' ? (w.lat ? (w.lat / 5280).toFixed(1) + ' mi' : 'Horiz') : 'Vert'}</td>
     </tr>`).join('');
 
-  const permitRows = permits.slice(0, 10).map(p => `
+  // One row per permitted well: the OCC file repeats a well once per target
+  // formation, and a well that has since been completed is already listed above
+  const completedIds = new Set(wells.map(w => String(w.api || '').slice(0, 10)));
+  const permitGroups = new Map();
+  for (const p of permits) {
+    const id = String(p.api || p.name || '').slice(0, 10);
+    if (completedIds.has(id)) continue;
+    const g = permitGroups.get(id) || { ...p, fms: [] };
+    if (p.fm && !g.fms.includes(p.fm)) g.fms.push(p.fm);
+    permitGroups.set(id, g);
+  }
+  const looksHorizontal = p => p.type === 'H' || /XH|\dH\b|\dHX/i.test(p.name || '');
+  const permitRows = [...permitGroups.values()].slice(0, 10).map(p => `
     <tr class="wl-permit">
       <td>${esc(p.date.slice(0, 7))}</td>
       <td>${esc(p.name)}</td>
       <td>${esc(p.op)}</td>
-      <td>${esc(p.fm || '—')}</td>
-      <td colspan="2" style="color:var(--amber-text);font-family:'Inter',sans-serif;">Permitted — not yet completed</td>
-      <td class="num">${p.type === 'H' ? 'Horiz' : 'Vert'}</td>
+      <td>${esc(p.fms.join(', ') || '—')}</td>
+      <td colspan="2" style="color:var(--amber-text);font-family:'Inter',sans-serif;">Permitted, not completed yet</td>
+      <td class="num">${looksHorizontal(p) ? 'Horiz' : 'Vert'}</td>
     </tr>`).join('');
 
-  out.innerHTML = summary + `
+  out.innerHTML = townshipMapHTML(parsed) + summary + permitBlock + `
     <div class="wl-scroll">
       <table class="wl-table">
         <thead><tr>
@@ -1853,6 +2148,9 @@ function runLeaseAnalysis(rawText, sourceName, opts = {}) {
 
   renderLeaseTerms(terms);
   renderLeaseFindings(findings, terms);
+  const rider = $('leaseRider'); if (rider) { rider.hidden = true; rider.innerHTML = ''; }
+  const riderBtn = $('leaseRiderBtn');
+  if (riderBtn) riderBtn.hidden = !findings.some(f => f.verdict === 'bad' || f.verdict === 'warn');
   $('leaseResults').style.display = 'block';
   leaseStatus(`Analyzed ${sourceName} — ${text.split(/\s+/).length.toLocaleString()} words, ${findings.length} clause checks.`
     + (opts.ocr ? ' Text was recovered by on-device recognition from a scan, so read the quoted evidence closely — misread characters are possible.' : '')
@@ -1929,6 +2227,51 @@ function renderLeaseFindings(findings, terms) {
     </div>
     <div class="lease-score-note">${royTxt} ${terms.term ? `Primary term ${terms.term.value} years.` : ''}
       Review the clause list below — the items flagged “Costs you money” are where a signature is hardest to undo.</div>`;
+}
+
+/* ===== LEASE RIDER ===== */
+function showLeaseRider() {
+  if (!leaseData) return;
+  const r = MCLease.buildRider(leaseData.findings, leaseData.terms);
+  const wrap = $('leaseRider');
+  if (!r.paragraphs.length) {
+    wrap.innerHTML = '<p class="rider-empty">The review found nothing it would ask to change. Have an attorney read the full lease anyway.</p>';
+    wrap.hidden = false;
+    return;
+  }
+  wrap.innerHTML = `
+    <div class="rider-doc" id="riderDoc">
+      <div class="rider-title">${esc(r.title)}</div>
+      <p class="rider-recital">${esc(r.recital)}</p>
+      ${r.paragraphs.map(p => `<p class="rider-para"><b>${p.n}. ${esc(p.heading)}.</b> ${esc(p.text)}</p>`).join('')}
+      <div class="rider-sign"><span>Lessor</span><span>Lessee</span></div>
+    </div>
+    <div class="rider-actions">
+      <button class="btn-sm" type="button" onclick="copyLeaseRider(this)">Copy the text</button>
+      <button class="btn-sm" type="button" onclick="printLeaseRider()">Print</button>
+    </div>`;
+  wrap.hidden = false;
+  wrap.scrollIntoView({ behavior: SCROLL_B, block: 'start' });
+}
+function leaseRiderText() {
+  const r = MCLease.buildRider(leaseData.findings, leaseData.terms);
+  return [r.title, '', r.recital, '', ...r.paragraphs.map(p => `${p.n}. ${p.heading}. ${p.text}\n`),
+    'Sample language from MineralCalc for discussion with an attorney. Not legal advice.'].join('\n');
+}
+function copyLeaseRider(btn) {
+  navigator.clipboard.writeText(leaseRiderText()).then(() => {
+    const t = btn.textContent; btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = t; }, 1800);
+  }).catch(() => {});
+}
+function printLeaseRider() {
+  const doc = $('riderDoc');
+  if (!doc) return;
+  const container = $('print-layout');
+  container.innerHTML = `<div class="rider-print">${doc.outerHTML}<p class="rider-print-note">Sample language from mineralcalc.com for discussion with an attorney. Not legal advice; lease law and practice vary.</p></div>`;
+  const cleanup = () => { container.innerHTML = ''; };
+  window.addEventListener('afterprint', cleanup, { once: true });
+  setTimeout(cleanup, 15000);
+  window.print();
 }
 
 function applyLeaseToCalculator() {
@@ -2136,6 +2479,44 @@ function updateTogglesAria() {
   if (p) p.setAttribute('aria-pressed', String(S.postProdEnabled));
 }
 
+/* ===== DEFAULT PRICES =====
+   data/prices.json holds the trailing 30-day WTI and Henry Hub averages from
+   FRED, refreshed weekly by a GitHub Action. It only replaces the starting price;
+   a price the user typed, a restored scenario or a shared link always wins. */
+let marketPrices = null;
+async function loadDefaultPrices() {
+  try {
+    const res = await fetch('data/prices.json', { cache: 'no-cache' });
+    if (!res.ok) return;
+    marketPrices = await res.json();
+  } catch { return; }
+  const live = k => marketPrices && marketPrices[k] && marketPrices[k].observations > 0 && marketPrices[k].average > 0;
+  if (live('oil')) COMMODITY_DEFAULT_PRICE.oil = Math.round(marketPrices.oil.average * 100) / 100;
+  if (live('gas')) COMMODITY_DEFAULT_PRICE.gas = Math.round(marketPrices.gas.average * 100) / 100;
+  updatePriceNote();
+  // Only move the starting price if nobody has touched it
+  const untouched = S.commodityPrice === DEFAULTS.commodityPrice && S.commodity === DEFAULTS.commodity && !localStorageHasScenario();
+  if (untouched && live('oil')) {
+    S.commodityPrice = COMMODITY_DEFAULT_PRICE.oil;
+    $('commodityPrice').value = S.commodityPrice.toFixed(2);
+    update();
+    try { localStorage.removeItem('mc_scenario'); } catch {}
+  }
+}
+function localStorageHasScenario() { try { return !!localStorage.getItem('mc_scenario'); } catch { return false; } }
+function updatePriceNote() {
+  const el = $('priceNote');
+  if (!el) return;
+  const k = S.commodity === 'gas' ? 'gas' : 'oil';
+  const m = marketPrices && marketPrices[k];
+  if (m && m.observations > 0) {
+    const d = new Date(m.asOf + 'T12:00:00');
+    el.textContent = `Starting price is the 30-day average ${k === 'oil' ? 'WTI crude' : 'Henry Hub gas'} price to ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} (FRED). Use the realized price on your check stub if you have one; it is usually a few dollars lower.`;
+  } else {
+    el.textContent = 'Starting price is a recent benchmark average. Use the realized price on your check stub if you have one.';
+  }
+}
+
 /* ===== INIT ===== */
 document.addEventListener('DOMContentLoaded', () => {
   // Print modal wiring first — nothing below (e.g. a storage SecurityError)
@@ -2169,8 +2550,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   syncAcreChips(S.grossAcres);
+  renderFutureWells();
   initA11y();
   update();
+  initMobileResultBar();
+  ['sellOffer', 'sellBuyerRate', 'sellDevRisk'].forEach(id => $(id) && $(id).addEventListener('input', () => {
+    suppressSave = false;
+    if (validate()) { updateSell(runCalc()); saveScenario(); }
+  }));
+  if (!fromURL) loadDefaultPrices();
   // Decline table starts collapsed
   const dsb = $('declineSectionBody');
   if (dsb) dsb.style.maxHeight = '0';
