@@ -1,7 +1,8 @@
 name: CI
 
 # Unit tests for the calculation engine, lease analyzer and well helpers, then a
-# real-browser smoke test of the site on a desktop, a tablet and two phones.
+# real-browser smoke test of the site on a desktop, a tablet and two phones, then a
+# layout check of which sections each page shows (screenshots saved as an artifact).
 on:
   push:
   pull_request:
@@ -23,3 +24,11 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke
+      - run: npm run layout
+      - name: Save screenshots of every page
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-screenshots
+          path: tests/layout/screens/
+          retention-days: 14

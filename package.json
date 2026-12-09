@@ -4,7 +4,9 @@
   "description": "Free oil and gas royalty calculator, lease analyzer and Oklahoma well lookup — mineralcalc.com",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "smoke": "node tests/smoke/smoke.mjs"
+    "smoke": "node tests/smoke/smoke.mjs",
+    "layout": "node tests/layout/layout.mjs",
+    "layout:update": "node tests/layout/layout.mjs --update"
   },
   "devDependencies": {
     "axe-core": "^4.10.0",
