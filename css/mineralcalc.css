@@ -1218,3 +1218,55 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 }
 @media print { .exchange-band { display: none !important; } }
 @media (max-width: 480px) { .exchange-band h2 .nav-tag { display: table; margin: 10px 0 0; } }
+
+/* ----- Pooling order ----- */
+.pool-paste { margin-bottom: 18px; border: 1px solid var(--rule); background: var(--card2, #F3EEE4); padding: 10px 14px; }
+.pool-paste summary { cursor: pointer; font-size: 0.88rem; font-weight: 600; color: var(--amber-text-hover); }
+.pool-paste[open] summary { margin-bottom: 10px; }
+.pool-paste-l { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+.pool-paste textarea { width: 100%; font: 0.85rem/1.5 'Inter', sans-serif; padding: 8px 10px; border: 1px solid var(--border-dark); background: #fff; color: var(--ink); resize: vertical; margin-bottom: 8px; }
+.pool-status { font-size: 0.82rem; color: var(--green-2, #2E5A3E); margin-top: 6px; }
+.pool-status.err { color: #9A3B2E; }
+.pool-head, .pool-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 0.8fr) auto; gap: 8px; align-items: center; }
+.pool-head { font-size: 0.76rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+.pool-row { margin-bottom: 8px; }
+.pool-row input { width: 100%; min-width: 0; }
+.pool-row input[aria-invalid="true"] { border-color: #9A3B2E; box-shadow: 0 0 0 1px #9A3B2E inset; }
+.pool-letter { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700; color: #fff; }
+.pool-del { background: none; border: 1px solid var(--border-dark); color: var(--muted); font: 500 0.76rem 'Inter', sans-serif; padding: 6px 10px; cursor: pointer; }
+.pool-del:hover:not([disabled]) { border-color: #9A3B2E; color: #9A3B2E; }
+.pool-del[disabled] { opacity: 0.45; cursor: default; }
+.pool-add { margin: 2px 0 16px; }
+#poolGrid.no-part #poolPartInputs { display: none; }
+.pool-table { width: 100%; font-size: 0.86rem; }
+.pool-table th[scope="row"] { text-align: left; font-weight: 500; white-space: nowrap; }
+.pool-table td { text-align: right; font-family: 'IBM Plex Mono', monospace; font-size: 0.82rem; white-space: nowrap; }
+.pool-table tr.pool-best th, .pool-table tr.pool-best td { font-weight: 700; background: var(--amber-dim); }
+.pool-tag { display: block; font-size: 0.7rem; font-weight: 600; color: var(--amber-text); margin-top: 2px; }
+.pool-key { display: inline-block; width: 14px; height: 4px; margin-right: 8px; vertical-align: middle; }
+.ic-key.pool-key { width: 18px; height: 3px; margin-right: 0; }
+.pool-c0 { background: #A0845C; stroke: #A0845C; } .pool-c1 { background: #4F6D8F; stroke: #4F6D8F; }
+.pool-c2 { background: #8C4A3C; stroke: #8C4A3C; } .pool-c3 { background: #6E7F3A; stroke: #6E7F3A; }
+.pool-c4 { background: #7A5C8C; stroke: #7A5C8C; } .pool-cp { background: var(--nav-bg); stroke: var(--nav-bg); }
+.ic-key.pool-key.pool-dash { background: none; height: 0; border-top: 3px dashed var(--nav-bg); }
+.pool-line { stroke-width: 2.4; fill: none; }
+.pool-line.pool-dash { stroke-dasharray: 7 5; stroke-width: 2.6; }
+.pool-zero { stroke: var(--border-dark); stroke-width: 1.4; }
+.pool-cross { fill: #fff; stroke: var(--ink); stroke-width: 1.6; }
+.pool-chart-panel { margin-bottom: 36px; }
+.pool-ranges { font-size: 0.9rem; line-height: 1.6; color: var(--ink); margin: 6px 0 0; }
+@media (max-width: 480px) {
+  .pool-head, .pool-row { grid-template-columns: 24px minmax(0, 1fr) minmax(0, 0.8fr); }
+  .pool-head span:last-child { display: none; }
+  .pool-row .pool-del { grid-column: 2 / -1; justify-self: start; }
+}
+.bonus-grid > * { min-width: 0; }   /* let wide tables scroll inside their panel instead of widening the page */
+.pool-row input[type="text"] {
+  width: 100%; background: #FFFEFB; border: 1px solid var(--border-dark); color: var(--text);
+  font-family: 'Inter', sans-serif; font-size: 0.98rem; padding: 10px 12px; outline: none; border-radius: 0;
+}
+.pool-row input[type="text"]:focus { border-color: var(--nav-bg); }
+.pool-table th.row-hdr { color: var(--ink); font-size: 0.82rem; }
+.pool-table tr.pool-best th.row-hdr { background: var(--amber-dim); font-weight: 700; }
+.pool-zoom { margin: 4px 0 12px; }
+@media (max-width: 560px) { .pool-table .pool-prod { display: none; } }

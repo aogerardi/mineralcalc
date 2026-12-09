@@ -98,7 +98,8 @@
   function project(s, nYears, opts = {}) {
     const ep  = opts.price ?? effectivePrice(s);
     const rd  = opts.rd ?? royaltyDecimal(s);
-    const ppd = ppdFactor(s);
+    const ppd = opts.ppd ?? ppdFactor(s);
+    const cost = opts.costShare ?? 0;            // operating costs as a share of gross (working-interest view)
     const disc = (opts.discountRate ?? s.discountRate) / 100;
     const P = declineParams(s);
     const tiered = okTiered(s);
@@ -117,7 +118,7 @@
           const v   = s.production * g.count * DAYS_PER_YEAR * (declineCumAt((age + 1) / 12, P) - declineCumAt(age / 12, P));
           const sev = (tiered && age >= OK_TIER_MONTHS) ? OK_LATE_RATE : s.severanceTax;
           const gr  = v * ep;
-          const n   = gr * rd * (1 - (sev + s.adValoremTax) / 100) * ppd;
+          const n   = gr * rd * (1 - (sev + s.adValoremTax) / 100 - cost) * ppd;
           vol += v; gross += gr; mNet += n;
         }
         net += mNet;
@@ -210,6 +211,58 @@
     return { implied, expected: r.rd, diff: implied - r.rd, denom,
              monthlyImpact: Math.abs(implied - r.rd) * denom,
              pctDiff: r.rd > 0 ? (implied - r.rd) / r.rd * 100 : 0 };
+  }
+
+  /* ----- Pooling election -----
+     An unleased owner whose unit is force-pooled chooses between royalty options
+     (a cash bonus per net mineral acre plus a total royalty) and participating
+     (paying the owner's share of each well's cost for the same share of
+     production, with no royalty burden on the owner's own minerals). The share is
+     net mineral acres ÷ unit acres, as the Corporation Commission's orders state.
+     Every option's value is linear in how well the wells do, so each is returned
+     as fixed + m × variable, with m = 1 being the calculator's estimate; the
+     upper envelope over m says which option is best for any outcome. */
+  function poolingElection(s, options, opts = {}) {
+    const years = opts.years ?? VALUE_YEARS;
+    const rate = opts.discountRate ?? s.discountRate;
+    const mMax = opts.mMax ?? 3;
+    const share = s.grossAcres > 0 ? Math.min(1, s.nma / s.grossAcres) : 0;
+    const ep = effectivePrice(s);
+    const d = rate / 100;
+    const list = options.map((o, i) => {
+      if (o.kind === 'participate') {
+        const opCost = Math.max(0, (o.opCostPct ?? 20) / 100);
+        const net = project(s, years, { price: ep, rd: share, discountRate: rate, ppd: 1, costShare: opCost }).npv;
+        // Each well's cost is paid when that well is drilled (planned wells later), in advance of production.
+        const capex = cohorts(s).reduce((a, g) => a + g.count * (o.wellCost || 0) * share / Math.pow(1 + d, g.start / 12), 0);
+        return { i, kind: 'participate', label: o.label || 'Participate', opCostPct: opCost * 100, wellCost: o.wellCost || 0,
+                 cash: -capex, fixed: -capex, variable: net, value: net - capex,
+                 breakEven: net > 0 ? capex / net : Infinity };
+      }
+      const royalty = Math.max(0, o.royalty || 0), bonus = Math.max(0, o.bonus || 0);
+      const prod = project(s, years, { price: ep, rd: share * royalty, discountRate: rate }).npv;
+      const cash = bonus * s.nma;
+      return { i, kind: 'royalty', label: o.label, bonus, royalty, cash, fixed: cash, variable: prod, value: cash + prod };
+    });
+    const at = (o, m) => o.fixed + m * o.variable;
+    // Upper envelope over [0, mMax]: test the midpoint of every interval between crossings
+    const cuts = new Set([0, mMax]);
+    for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
+      const dv = list[a].variable - list[b].variable;
+      if (Math.abs(dv) < 1e-9) continue;
+      const m = (list[b].fixed - list[a].fixed) / dv;
+      if (m > 0 && m < mMax) cuts.add(m);
+    }
+    const pts = [...cuts].sort((x, y) => x - y), ranges = [];
+    for (let k = 0; k < pts.length - 1; k++) {
+      const mid = (pts[k] + pts[k + 1]) / 2;
+      const best = list.reduce((w, o) => at(o, mid) > at(w, mid) + 1e-6 ? o : w, list[0]);
+      const last = ranges[ranges.length - 1];
+      if (last && last.i === best.i) last.to = pts[k + 1];
+      else ranges.push({ i: best.i, from: pts[k], to: pts[k + 1] });
+    }
+    const best = list.length ? list.reduce((w, o) => o.value > w.value + 1e-6 ? o : w, list[0]) : null;
+    return { share, years, rate, mMax, options: list, best: best ? best.i : -1, ranges, valueAt: at };
   }
 
   /* ----- Sell or hold -----
@@ -319,7 +372,7 @@
     DAYS_PER_YEAR, OK_LATE_RATE, OK_TIER_MONTHS, SENS_ROWS, SENS_COLS,
     declineParams, hypCum, declineFactorAt, declineCumAt,
     okTiered, effectivePrice, royaltyDecimal, ppdFactor, cohorts,
-    project, run, sensitivity, bonusComparison, impliedDecimal, sellOrHold, holdVsSell, VALUE_YEARS,
+    project, run, sensitivity, bonusComparison, impliedDecimal, sellOrHold, holdVsSell, poolingElection, VALUE_YEARS,
     annualDeclineFromIP, annualDeclineFromHistory,
   };
   if (typeof module === 'object' && module.exports) module.exports = api;

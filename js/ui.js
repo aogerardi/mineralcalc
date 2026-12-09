@@ -102,6 +102,7 @@ function update() {
   renderSensitivity(r);
   renderDecline(r.schedule, r.monthlyNetRoyalty * 12, r.rd);
   updateBonus(r);
+  updatePooling();
   updateSell(r);
   renderHeroPlat(r);
   set('mrb-monthly', fmt(r.monthlyNetRoyalty));
@@ -255,7 +256,7 @@ function renderDeclineChart(schedule) {
 let chartResizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(chartResizeTimer);
-  chartResizeTimer = setTimeout(() => { if (validate()) { const r = runCalc(); renderDeclineChart(r.schedule); updateSell(r); } }, 150);
+  chartResizeTimer = setTimeout(() => { if (validate()) { const r = runCalc(); renderDeclineChart(r.schedule); updatePooling(); updateSell(r); } }, 150);
 });
 
 /* ===== HERO PLAT =====
@@ -504,6 +505,184 @@ function updateSell(r) {
     }
     xls.forEach(a => { a.href = 'exchange/?' + q.toString() + '#sell'; });
   }
+}
+
+/* ===== POOLING ORDER =====
+   Royalty options (cash bonus + total royalty) and participating, valued with
+   the same engine as everything else. Every option's value is a straight line in
+   how well the wells do, so the chart shows each one from 0 to 2.5× the
+   calculator's estimate and the engine reports where the best choice changes. */
+const POOL_DEFAULTS = [{ bonus: 1500, roy: '1/8' }, { bonus: 800, roy: '3/16' }, { bonus: 0, roy: '1/5' }];
+const POOL_MAX = 6, POOL_M = 2.5;
+let poolOpts = POOL_DEFAULTS.map(o => ({ ...o }));
+const poolLetter = i => String.fromCharCode(65 + i);
+const poolMoney = v => (v < 0 ? '−' : '') + fmt(Math.abs(v));
+const poolShare = m => m < 1 ? `${Math.round(m * 100)}% of the estimate` : m < 1.005 ? 'the estimate' : `${m.toFixed(1)} times the estimate`;
+const poolBetween = (a, b) => a < 1 && b < 1 ? `between ${Math.round(a * 100)}% and ${Math.round(b * 100)}% of the estimate`
+  : a >= 1 && b >= 1 ? `between ${a.toFixed(1)} and ${b.toFixed(1)} times the estimate` : `between ${poolShare(a)} and ${poolShare(b)}`;
+
+function renderPoolOptions() {
+  const box = $('poolOptions');
+  if (!box) return;
+  box.innerHTML = poolOpts.map((o, i) => {
+    const L = poolLetter(i);
+    return `<div class="pool-row" data-i="${i}">
+      <span class="pool-letter pool-c${i % 5}" aria-hidden="true">${L}</span>
+      <input type="number" class="pool-bonus" min="0" step="50" value="${esc(o.bonus)}" aria-label="Option ${L} cash bonus, dollars per net mineral acre">
+      <input type="text" class="pool-roy" inputmode="decimal" value="${esc(o.roy)}" aria-label="Option ${L} total royalty, as a fraction like 3/16 or a percent">
+      <button type="button" class="pool-del" aria-label="Remove option ${L}"${poolOpts.length < 2 ? ' disabled' : ''}>Remove</button>
+    </div>`;
+  }).join('');
+  $('poolAdd').hidden = poolOpts.length >= POOL_MAX;
+}
+function addPoolOption() {
+  if (poolOpts.length >= POOL_MAX) return;
+  poolOpts = [...poolOpts, { bonus: 0, roy: '1/4' }];
+  renderPoolOptions(); updatePooling(); saveScenario();
+  const rows = document.querySelectorAll('#poolOptions .pool-bonus');
+  if (rows.length) rows[rows.length - 1].focus();
+}
+function readPoolingOrder() {
+  const text = $('poolPasteText').value;
+  const st = $('poolPasteStatus');
+  const r = MCPool.parsePoolingOrder(text);
+  if (!r.options.length && r.wellCost == null) {
+    st.textContent = 'No cash bonus or royalty options found. Paste the paragraphs that list them, or enter them by hand below.';
+    st.classList.add('err');
+    return;
+  }
+  st.classList.remove('err');
+  if (r.options.length) poolOpts = r.options.slice(0, POOL_MAX).map(o => ({ bonus: o.bonus, roy: MCPool.royaltyLabel(o.royalty) }));
+  if (r.wellCost != null) { $('poolWellCost').value = r.wellCost; $('poolPartOn').checked = true; }
+  st.textContent = `Found ${r.options.length} option${r.options.length === 1 ? '' : 's'}` +
+    (r.wellCost != null ? ` and a well cost of ${fmt(r.wellCost)}` : '') + '. Check them against the order.';
+  renderPoolOptions(); updatePooling(); saveScenario();
+}
+
+function updatePooling() {
+  const body = $('poolBody');
+  if (!body || !validate()) return;
+  const rowsEl = document.querySelectorAll('#poolOptions .pool-row');
+  const list = [];
+  poolOpts.forEach((o, i) => {
+    const royalty = MCPool.parseRoyalty(o.roy);
+    const bonus = Math.max(0, parseFloat(o.bonus) || 0);
+    const inp = rowsEl[i] && rowsEl[i].querySelector('.pool-roy');
+    if (inp) inp.setAttribute('aria-invalid', royalty ? 'false' : 'true');
+    if (royalty) list.push({ key: i, color: `pool-c${i % 5}`, letter: poolLetter(i), bonus, royalty,
+      label: `${bonus > 0 ? fmt(bonus) : 'No bonus'} + ${MCPool.royaltyLabel(royalty)}` });
+  });
+  const partOn = $('poolPartOn').checked;
+  $('poolGrid').classList.toggle('no-part', !partOn);
+  const wellCost = Math.max(0, parseFloat($('poolWellCost').value) || 0);
+  const opCostPct = Math.min(90, Math.max(0, parseFloat($('poolOpCost').value) || 0));
+  if (partOn) list.push({ kind: 'participate', key: 'P', color: 'pool-cp', letter: 'P', label: 'Participate', wellCost, opCostPct });
+
+  const share = S.grossAcres > 0 ? Math.min(1, S.nma / S.grossAcres) : 0;
+  const wellsTotal = S.numWells + (S.futureWells || []).reduce((a, f) => a + (f.count || 0), 0);
+  $('poolNote').innerHTML = `Your share of the unit: <strong>${S.nma} ÷ ${S.grossAcres} = ${(share * 100).toFixed(share < 0.01 ? 3 : 2)}%</strong>. ` +
+    `Values cover ${MCCalc.VALUE_YEARS} years from the ${wellsTotal} well${wellsTotal === 1 ? '' : 's'} in the calculator above, at your ${S.discountRate}% discount rate.` +
+    (partOn && wellsTotal > 0 ? ` Participating pays ${(share * 100).toFixed(2)}% of each well's cost when it's drilled: ${fmt(share * wellCost)} a well.` : '');
+
+  if (!list.length) {
+    body.innerHTML = '';
+    $('poolVerdict').textContent = 'Enter at least one option, with a royalty like 3/16 or 18.75%.';
+    $('poolChart').innerHTML = ''; $('poolRanges').textContent = '';
+    return;
+  }
+  const v = MCCalc.poolingElection(S, list, { mMax: POOL_M });
+  const opt = v.options.map((o, k) => ({ ...o, ...list[k], value: o.value, cash: o.cash }));
+  const best = opt[v.best];
+
+  body.innerHTML = opt.map((o, k) => `<tr class="${k === v.best ? 'pool-best' : ''}">
+      <th scope="row" class="row-hdr"><span class="pool-key ${o.color}" aria-hidden="true"></span>${esc(o.label)}${k === v.best ? '<span class="pool-tag">Most at the estimate</span>' : ''}</th>
+      <td>${poolMoney(o.cash)}</td><td class="pool-prod">${fmt(o.variable)}</td><td>${poolMoney(o.value)}</td></tr>`).join('');
+
+  // Verdict: the best option at the estimate, what it costs, and when it stops being best
+  const royaltyOpts = opt.filter(o => o.kind !== 'participate');
+  const bestRoy = royaltyOpts.length ? royaltyOpts.reduce((w, o) => o.value > w.value ? o : w) : null;
+  let verdict;
+  if (best.kind === 'participate') {
+    verdict = `<b>Participating is worth the most</b> if the wells match the estimate: ${poolMoney(best.value)}, after paying ${fmt(-best.cash)} up front for your share of the well${wellsTotal === 1 ? '' : 's'}. ` +
+      (isFinite(best.breakEven) ? `It loses money if the wells produce less than ${Math.round(best.breakEven * 100)}% of the estimate, and you pay before anyone knows how they'll do. ` : '') +
+      (bestRoy ? `The best royalty option is <b>${esc(bestRoy.label)}</b>, worth ${fmt(bestRoy.value)} with no money at risk.` : '');
+  } else {
+    verdict = `<b>${esc(best.label)} is worth the most</b> if the wells match the estimate: ${fmt(best.cash)} now plus about ${fmt(best.variable)} of royalty in today's dollars, ${fmt(best.value)} in all.`;
+    const part = opt.find(o => o.kind === 'participate');
+    if (part) verdict += isFinite(part.breakEven) && part.value <= 0
+      ? ` Participating would lose ${fmt(-part.value)} at the estimate; it breaks even only if the wells produce ${poolShare(part.breakEven)}.`
+      : ` Participating comes to ${poolMoney(part.value)}, after ${fmt(-part.cash)} up front.`;
+  }
+  $('poolVerdict').innerHTML = verdict;
+
+  const ranges = v.ranges.map(r0 => {
+    const o = opt[r0.i];
+    const span = r0.from <= 0 && r0.to >= POOL_M ? 'at any outcome up to 2.5 times the estimate'
+      : r0.from <= 0 ? `if the wells produce less than ${poolShare(r0.to)}`
+      : r0.to >= POOL_M ? `above ${poolShare(r0.from)}`
+      : poolBetween(r0.from, r0.to);
+    return `<b>${esc(o.label)}</b> ${span}`;
+  });
+  $('poolRanges').innerHTML = ranges.length > 1 ? `Best choice by outcome: ${ranges.join('; ')}.`
+    : ranges.length ? ranges[0].replace('</b> at any', '</b> is the best choice at any') + '.' : '';
+  renderPoolChart(v, opt);
+}
+
+function renderPoolChart(v, opt) {
+  const el = $('poolChart');
+  if (!el) return;
+  const W = Math.max(320, el.clientWidth || 900), H = W < 560 ? 250 : 300;
+  const pad = { l: W < 560 ? 54 : 72, r: 18, t: 16, b: 38 };
+  const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+  const zoomBtn = $('poolZoom');
+  const royaltyOnly = opt.filter(o => o.kind !== 'participate');
+  const canZoom = royaltyOnly.length > 0 && royaltyOnly.length < opt.length;
+  if (zoomBtn) zoomBtn.hidden = !canZoom;
+  const zoom = canZoom && zoomBtn && zoomBtn.getAttribute('aria-pressed') === 'true';
+  const ends = (zoom ? royaltyOnly : opt).flatMap(o => [v.valueAt(o, 0), v.valueAt(o, POOL_M)]);
+  const nice = x => { const p = Math.pow(10, Math.floor(Math.log10(x))); const m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
+  const hiRaw = Math.max(...ends, 1), loRaw = Math.min(...ends, 0);
+  const step = nice((hiRaw - loRaw) / 4 || 1);
+  const hi = Math.ceil(hiRaw / step) * step, lo = Math.floor(loRaw / step) * step;
+  const x = m => pad.l + (m / POOL_M) * iw;
+  const y = val => pad.t + ih - ((val - lo) / (hi - lo)) * ih;
+  const money = val => { const a = Math.abs(val), sgn = val < 0 ? '−' : ''; return sgn + (a >= 1e6 ? '$' + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + 'M' : a >= 1e3 ? '$' + Math.round(a / 1e3) + 'K' : '$' + Math.round(a)); };
+  let g = '';
+  for (let val = lo; val <= hi + step / 2; val += step) {
+    g += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(val)}" y2="${y(val)}" class="${Math.abs(val) < step / 1e6 ? 'pool-zero' : 'ic-grid'}"/><text x="${pad.l - 8}" y="${y(val) + 4}" class="ic-axis" text-anchor="end">${money(val)}</text>`;
+  }
+  [0, 0.5, 1, 1.5, 2, 2.5].forEach(m => { g += `<text x="${x(m)}" y="${H - 14}" class="ic-axis" text-anchor="middle">${m === 1 ? 'Estimate' : Math.round(m * 100) + '%'}</text>`; });
+  g += `<line x1="${x(1)}" x2="${x(1)}" y1="${pad.t}" y2="${pad.t + ih}" class="hvs-be"/>`;
+  const clip = `<clipPath id="poolClip"><rect x="${pad.l}" y="${pad.t}" width="${iw}" height="${ih}"/></clipPath>`;
+  const lines = opt.map(o => `<line clip-path="url(#poolClip)" x1="${x(0)}" y1="${y(v.valueAt(o, 0))}" x2="${x(POOL_M)}" y2="${y(v.valueAt(o, POOL_M))}" class="pool-line ${o.color}${o.kind === 'participate' ? ' pool-dash' : ''}"/>`).join('');
+  const inPlot = val => val >= lo && val <= hi;
+  const marks = v.ranges.slice(1).filter(r0 => inPlot(v.valueAt(opt[r0.i], r0.from))).map(r0 => `<circle cx="${x(r0.from)}" cy="${y(v.valueAt(opt[r0.i], r0.from))}" r="4" class="pool-cross"/>`).join('');
+  const cols = Array.from({ length: 26 }, (_, k) => k / 10).map(m =>
+    `<rect x="${x(m) - iw / 52}" y="${pad.t}" width="${iw / 26}" height="${ih}" class="ic-hit pool-col" data-m="${m}"/>`).join('');
+  const bestAt1 = opt[v.best];
+  el.innerHTML = `
+    <div class="ic-legend">${opt.map(o => `<span class="ic-item"><span class="ic-key pool-key ${o.color}${o.kind === 'participate' ? ' pool-dash' : ''}"></span>${esc(o.label)}</span>`).join('')}</div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Value of each option as the wells produce from none to 2.5 times the estimate. At the estimate, ${esc(bestAt1.label)} is worth the most, ${poolMoney(bestAt1.value)}.">
+      ${clip}${g}${lines}${marks}
+      <line class="hvs-cursor" x1="0" x2="0" y1="${pad.t}" y2="${pad.t + ih}" visibility="hidden"/>
+      ${cols}
+    </svg>
+    <div class="ic-tip" id="poolTip" hidden></div>`;
+  const tip = $('poolTip'), cursor = el.querySelector('.hvs-cursor');
+  el.querySelectorAll('.pool-col').forEach(c => {
+    const m = +c.dataset.m;
+    const show = () => {
+      cursor.setAttribute('x1', x(m)); cursor.setAttribute('x2', x(m)); cursor.setAttribute('visibility', 'visible');
+      const vals = opt.map(o => [o, v.valueAt(o, m)]).sort((a, b) => b[1] - a[1]);
+      tip.hidden = false;
+      tip.innerHTML = `<b>Wells at ${m === 1 ? 'the estimate' : Math.round(m * 100) + '% of the estimate'}</b>` + vals.map(([o, val]) => `<span>${esc(o.label)}: ${poolMoney(val)}</span>`).join('');
+      const left = (x(m) / W) * el.clientWidth;
+      tip.style.left = Math.min(el.clientWidth - 210, Math.max(0, left - 105)) + 'px';
+    };
+    c.addEventListener('mouseenter', show);
+    c.addEventListener('click', show);
+  });
+  el.querySelector('svg').addEventListener('mouseleave', () => { tip.hidden = true; cursor.setAttribute('visibility', 'hidden'); });
 }
 
 /* ===== TABLE / CHART TOGGLES ===== */
@@ -1362,6 +1541,8 @@ function resetDefaults() {
   if ($('sellOffer')) {
     $('sellOffer').value = 5000; $('sellBuyerRate').value = 15; $('sellDevRisk').value = 50;
     $('sellBuyerOn').checked = true; $('hvsRate').value = 4; $('hvsYears').value = 20;
+    poolOpts = POOL_DEFAULTS.map(o => ({ ...o })); $('poolPartOn').checked = true; $('poolWellCost').value = 9000000; $('poolOpCost').value = 20;
+    renderPoolOptions();
   }
   renderFutureWells();
   clearScenario();
@@ -1619,7 +1800,9 @@ function saveScenario() {
       && !$('reportName').value.trim()
       && $('bonusPerNMA').value == 500 && $('bonusLeaseTerm').value == 3
       && $('sellOffer').value == 5000 && $('sellBuyerRate').value == 15 && $('sellDevRisk').value == 50
-      && $('sellBuyerOn').checked && $('hvsRate').value == 4 && $('hvsYears').value == 20;
+      && $('sellBuyerOn').checked && $('hvsRate').value == 4 && $('hvsYears').value == 20
+      && JSON.stringify(poolOpts.map(o => [+o.bonus, String(o.roy)])) === JSON.stringify(POOL_DEFAULTS.map(o => [o.bonus, o.roy]))
+      && $('poolPartOn').checked && $('poolWellCost').value == 9000000 && $('poolOpCost').value == 20;
     if (isDefault) { localStorage.removeItem('mc_scenario'); return; }
     localStorage.setItem('mc_scenario', JSON.stringify({
       ...S,
@@ -1628,6 +1811,7 @@ function saveScenario() {
       bonusLeaseTerm: $('bonusLeaseTerm').value,
       sellOffer: $('sellOffer').value, sellBuyerRate: $('sellBuyerRate').value, sellDevRisk: $('sellDevRisk').value,
       sellBuyerOn: $('sellBuyerOn').checked, hvsRate: $('hvsRate').value, hvsYears: $('hvsYears').value,
+      poolOpts, poolPartOn: $('poolPartOn').checked, poolWellCost: $('poolWellCost').value, poolOpCost: $('poolOpCost').value,
     }));
   } catch {}
 }
@@ -1639,6 +1823,10 @@ function restoreScenario() {
   S.futureWells = parseFutureWells(saved.futureWells || []);
   ['sellOffer', 'sellBuyerRate', 'sellDevRisk', 'hvsRate', 'hvsYears'].forEach(k => { if (saved[k] !== undefined && $(k)) $(k).value = saved[k]; });
   if (saved.sellBuyerOn !== undefined && $('sellBuyerOn')) $('sellBuyerOn').checked = !!saved.sellBuyerOn;
+  if (Array.isArray(saved.poolOpts) && saved.poolOpts.length) poolOpts = saved.poolOpts.slice(0, POOL_MAX)
+    .map(o => ({ bonus: String(o && o.bonus != null ? o.bonus : 0).slice(0, 12), roy: String(o && o.roy != null ? o.roy : '').slice(0, 12) }));
+  if (saved.poolPartOn !== undefined && $('poolPartOn')) $('poolPartOn').checked = !!saved.poolPartOn;
+  ['poolWellCost', 'poolOpCost'].forEach(k => { if (saved[k] !== undefined && $(k)) $(k).value = saved[k]; });
   if (typeof saved.reportName === 'string') $('reportName').value = saved.reportName.slice(0, 200);
   if (saved.bonusPerNMA !== undefined) $('bonusPerNMA').value = saved.bonusPerNMA;
   if (saved.bonusLeaseTerm !== undefined) $('bonusLeaseTerm').value = saved.bonusLeaseTerm;
@@ -2712,6 +2900,34 @@ document.addEventListener('DOMContentLoaded', () => {
     suppressSave = false;
     if (validate()) { updateSell(runCalc()); saveScenario(); }
   }));
+  renderPoolOptions();
+  const poolBox = $('poolOptions');
+  if (poolBox) {
+    poolBox.addEventListener('input', e => {
+      const row = e.target.closest('.pool-row'); if (!row) return;
+      const i = +row.dataset.i;
+      if (e.target.classList.contains('pool-bonus')) poolOpts[i] = { ...poolOpts[i], bonus: e.target.value };
+      if (e.target.classList.contains('pool-roy')) poolOpts[i] = { ...poolOpts[i], roy: e.target.value };
+      suppressSave = false; updatePooling(); saveScenario();
+    });
+    poolBox.addEventListener('click', e => {
+      const del = e.target.closest('.pool-del'); if (!del || poolOpts.length < 2) return;
+      const i = +del.closest('.pool-row').dataset.i;
+      poolOpts = poolOpts.filter((_, k) => k !== i);
+      suppressSave = false; renderPoolOptions(); updatePooling(); saveScenario();
+      const first = document.querySelector('#poolOptions .pool-bonus'); if (first) first.focus();
+    });
+    $('poolZoom').addEventListener('click', e => {
+      const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+      e.currentTarget.setAttribute('aria-pressed', String(on));
+      e.currentTarget.textContent = on ? 'Show all options at full scale' : 'Zoom in on the royalty options';
+      updatePooling();
+    });
+    ['poolWellCost', 'poolOpCost', 'poolPartOn'].forEach(id => $(id).addEventListener(id === 'poolPartOn' ? 'change' : 'input', () => {
+      suppressSave = false; updatePooling(); saveScenario();
+    }));
+    updatePooling();
+  }
   if (!fromURL) loadDefaultPrices();
   // Decline table starts collapsed
   const dsb = $('declineSectionBody');

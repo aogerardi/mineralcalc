@@ -15,7 +15,7 @@ When a landman calls with a lease offer, most mineral owners have no quick way t
 | **Oklahoma well lookup** | Enter a section-township-range to see the wells and permits on record with the Corporation Commission, calibrate the calculator to real initial test rates, and browse the whole township on a 36-section map. |
 | **Planned wells** | Add wells that come online in later years, or add a section's pending permits in one click. Each well gets its own 36-month Oklahoma tax tier. |
 | **Lease Analyzer** | Reads a lease PDF on the device (pdf.js, with tesseract.js OCR for scanned county records), extracts the royalty, term, acreage and legal description, reviews ten clauses that most often cost owners money, and drafts a sample rider with the changes to ask for. |
-| **Lease, sell or hold** | Compares a lease bonus with the royalty it trades away, and a cash offer for the minerals with what the minerals are worth to the owner (and, optionally, what a buyer can justify). A year-by-year chart shows holding against selling and investing the cash at an adjustable return, and the year holding pulls ahead. |
+| **Lease, pool, sell or hold** | Compares a lease bonus with the royalty it trades away; values each option in an Oklahoma pooling order (cash bonus and royalty tiers, or participating in the well's cost) and shows which comes out ahead as the wells do better or worse, reading the options straight from pasted order text; and compares a cash offer for the minerals with what they are worth to the owner (and, optionally, what a buyer can justify), with a year-by-year chart of holding against selling and investing the cash. |
 | **Exchange (concept)** | A demo of trading mineral interests like stocks: pooled royalty units, single tracts at a wider spread, a sell-in offer and a paper portfolio. It runs entirely on invented sample data, built by `tools/build_exchange_demo.py`, so nothing on it describes real minerals. |
 | **Check verifier** | Works back from a royalty check to the decimal it implies and compares it with the lease terms. |
 | **Reports** | Shareable links, browser-saved scenarios, and one- or two-page PDF reports. |
@@ -34,6 +34,7 @@ css/mineralcalc.css   styles
 js/calc.js            calculation engine (pure functions, unit-tested)
 js/lease.js           Lease Analyzer rules and rider builder (pure functions, unit-tested)
 js/wells.js           section-township-range parsing, township layout, permit grouping
+js/pooling.js         reads election options and well cost from pooling-order text (unit-tested)
 js/ui.js              page logic
 data/ok/              Oklahoma well data, one file per county + index.json
 data/prices.json      30-day WTI and Henry Hub averages

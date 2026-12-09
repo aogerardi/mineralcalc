@@ -674,7 +674,7 @@
 <!-- ===== DECISIONS ===== -->
 <section class="wrap" id="decisions">
   <h2>Lease, sell or hold</h2>
-  <p class="section-intro">The two offers mineral owners get most: a bonus to sign a lease, and cash for the minerals themselves. Both use the estimate above.</p>
+  <p class="section-intro">The choices mineral owners face most: a bonus to sign a lease, the options in a pooling order, and cash for the minerals themselves. All three use the estimate above.</p>
 
   <h3 class="sub-h" id="bonus">A lease bonus</h3>
   <p class="bonus-intro">How the bonus compares with the royalty the same acreage would earn if a well is drilled.</p>
@@ -729,6 +729,70 @@
 
       <div class="bonus-verdict" id="bonusVerdict">Enter a bonus offer to see the comparison.</div>
     </div>
+  </div>
+
+  <h3 class="sub-h" id="pooling">A pooling order</h3>
+  <p class="bonus-intro">If your minerals are unleased and an operator pools your unit, the Corporation Commission sets your choices: take a cash bonus and a royalty, or participate by paying your share of each well's cost and keeping your full share of production. Orders usually give 20 days to elect in writing, and an owner who doesn't elect gets the option the order names. If your minerals are leased, your lessee makes this election and your lease royalty applies.</p>
+  <div class="bonus-grid" id="poolGrid">
+    <div class="panel">
+      <details class="pool-paste">
+        <summary>Paste your order's text to fill these in</summary>
+        <label class="pool-paste-l" for="poolPasteText">The part of the order that lists the well cost and the options</label>
+        <textarea id="poolPasteText" rows="6"></textarea>
+        <button type="button" class="btn-tbl-toggle" onclick="readPoolingOrder()">Read the options</button>
+        <div class="pool-status" id="poolPasteStatus" role="status"></div>
+      </details>
+      <div class="pool-head" aria-hidden="true"><span></span><span>Cash bonus ($ per NMA)</span><span>Total royalty</span><span></span></div>
+      <div id="poolOptions"></div>
+      <button type="button" class="link-btn pool-add" id="poolAdd" onclick="addPoolOption()">Add an option</button>
+      <label class="check-row">
+        <input type="checkbox" id="poolPartOn" checked>
+        <span>Compare participating
+          <span class="check-hint">Pay your share of each well's cost up front and keep your full share of what it produces.</span>
+        </span>
+      </label>
+      <div id="poolPartInputs" class="sub-inputs">
+        <div class="input-group">
+          <div class="label-row">
+            <label for="poolWellCost">Cost per well ($)</label>
+            <div class="tip-wrap"><span class="tip-icon">?</span>
+              <div class="tip-box">The order states the operator's estimate for a well "completed for production." Your share is your net mineral acres divided by the unit's acres, paid in advance by the order's deadline.</div>
+            </div>
+          </div>
+          <input type="number" id="poolWellCost" value="9000000" min="0" step="100000">
+        </div>
+        <div class="input-group">
+          <div class="label-row">
+            <label for="poolOpCost">Operating costs, % of revenue</label>
+            <div class="tip-wrap"><span class="tip-icon">?</span>
+              <div class="tip-box">A participating owner also pays lease operating expense, gathering, processing and transportation. The order doesn't state these; 20% is a placeholder. Operators report these costs per barrel in their investor materials.</div>
+            </div>
+          </div>
+          <input type="number" id="poolOpCost" value="20" min="0" max="90" step="1">
+        </div>
+      </div>
+      <div class="bonus-note" id="poolNote">Uses the wells, price and decline from the calculator above.</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-kicker">What each option is worth</div>
+      <div class="tbl-scroll" tabindex="0" role="region" aria-label="Value of each pooling option">
+        <table class="pool-table">
+          <thead><tr><th scope="col">Option</th><th scope="col">Cash now</th><th scope="col" class="pool-prod">Production, today's value</th><th scope="col">Total</th></tr></thead>
+          <tbody id="poolBody"></tbody>
+        </table>
+      </div>
+      <div class="bonus-verdict" id="poolVerdict">Enter the options from your order to compare them.</div>
+    </div>
+  </div>
+
+  <div class="panel hvs-panel pool-chart-panel">
+    <div class="hvs-title">If the wells do better or worse than the estimate</div>
+    <p class="hvs-sub">Each option's value as the wells produce anywhere from nothing to two and a half times the calculator's estimate. The best choice is the highest line at your own best guess.</p>
+    <button type="button" class="btn-tbl-toggle pool-zoom" id="poolZoom" aria-pressed="false">Zoom in on the royalty options</button>
+    <div class="income-chart pool-chart" id="poolChart"></div>
+    <p class="pool-ranges" id="poolRanges"></p>
+    <p class="hvs-note">Before income taxes. Bonus is treated as paid now; participating pays each well's cost when it's drilled. This compares options; it is not legal advice on an election.</p>
   </div>
 
   <h3 class="sub-h" id="sell">An offer to buy your minerals</h3>
@@ -1383,6 +1447,7 @@ present value     = Σ monthly royalty ÷ (1 + r)^((month + ½) ÷ 12)</pre>
 <script src="js/calc.js"></script>
 <script src="js/wells.js"></script>
 <script src="js/lease.js"></script>
+<script src="js/pooling.js"></script>
 <script src="js/ui.js"></script>
 
 <!-- ===== PRINT MODAL ===== -->

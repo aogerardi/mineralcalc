@@ -209,3 +209,52 @@ test('hold vs sell: the remaining value shrinks to zero at the end of the royalt
   close(v.rows[40].remaining, 0);
   assert.ok(v.rows[10].remaining < v.rows[1].remaining);
 });
+
+test('operating-cost share lowers the projection linearly', () => {
+  const s = sc({}), f = c => C.project(s, 20, { rd: 1, costShare: c, ppd: 1 }).npv;
+  close(f(0) - f(0.1), f(0.1) - f(0.2), 1e-9);
+  close(C.project(s, 20, { rd: 1 }).npv, f(0), 1e-12, 'zero cost share leaves the projection unchanged');
+});
+
+test('pooling: a royalty option is its cash bonus plus its royalty stream', () => {
+  const s = sc({});
+  const v = C.poolingElection(s, [{ label: 'A', bonus: 1500, royalty: 0.1875 }]);
+  const prod = C.project(s, C.VALUE_YEARS, { rd: (80 / 640) * 0.1875 }).npv;
+  close(v.options[0].value, 1500 * 80 + prod);
+  close(v.options[0].cash, 120000);
+  close(v.share, 0.125);
+});
+
+test('pooling: participating is the owner\'s share of net production less their share of well cost', () => {
+  const s = sc({ numWells: 2 });
+  const v = C.poolingElection(s, [{ kind: 'participate', wellCost: 9e6, opCostPct: 20 }]);
+  const net = C.project(s, C.VALUE_YEARS, { rd: 0.125, ppd: 1, costShare: 0.2 }).npv;
+  close(v.options[0].variable, net);
+  close(v.options[0].cash, -2 * 9e6 * 0.125, 1e-12, 'two wells drilled now: pay 12.5% of both');
+  close(v.options[0].breakEven, 2 * 9e6 * 0.125 / net);
+});
+
+test('pooling: a planned well\'s cost is discounted to when it is drilled', () => {
+  const s = sc({ futureWells: [{ count: 1, year: 3 }] });
+  const v = C.poolingElection(s, [{ kind: 'participate', wellCost: 1e6, opCostPct: 0 }]);
+  close(-v.options[0].cash, 0.125 * 1e6 * (1 + 1 / Math.pow(1.1, 2)), 1e-12);
+});
+
+test('pooling: options cross where their values are equal, and the ranges cover every outcome', () => {
+  const s = sc({});
+  const v = C.poolingElection(s, [{ label: 'High cash', bonus: 3000, royalty: 0.125 }, { label: 'High royalty', bonus: 0, royalty: 0.25 }], { mMax: 3 });
+  const [a, b] = v.options;
+  const mStar = (a.fixed - b.fixed) / (b.variable - a.variable);
+  close(v.valueAt(a, mStar), v.valueAt(b, mStar), 1e-9);
+  assert.equal(v.ranges.length, 2);
+  assert.equal(v.ranges[0].i, 0, 'high cash wins when the wells disappoint');
+  assert.equal(v.ranges[1].i, 1, 'high royalty wins when they do well');
+  close(v.ranges[0].to, mStar, 1e-9);
+  assert.equal(v.ranges[0].from, 0); assert.equal(v.ranges[1].to, 3);
+});
+
+test('pooling: the best option at the estimate has the highest value', () => {
+  const v = C.poolingElection(sc({}), [{ bonus: 1500, royalty: 0.125 }, { bonus: 800, royalty: 0.1875 }, { bonus: 0, royalty: 0.2 }, { kind: 'participate', wellCost: 9e6, opCostPct: 20 }]);
+  const top = Math.max(...v.options.map(o => o.value));
+  assert.equal(v.options[v.best].value, top);
+});

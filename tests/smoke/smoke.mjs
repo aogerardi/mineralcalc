@@ -32,6 +32,16 @@ for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet
   await page.goto(BASE + '/index.html', { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
+  // Pooling order: options are valued, and pasted order text fills them in
+  check(await page.locator('#poolBody tr').count() === 4, `${vp.name}: pooling compares 3 royalty options and participating`);
+  check(/worth the most/.test(await page.textContent('#poolVerdict')), `${vp.name}: pooling names the option worth the most`);
+  await page.evaluate(() => {
+    document.querySelector('.pool-paste').open = true;
+    document.getElementById('poolPasteText').value = 'Completed for production - $8,750,000.00. (ii) $1,200.00 per acre Cash Bonus plus a 3/16ths Total Royalty; (iii) In Lieu of Cash Bonus, a 1/5th Total Royalty.';
+    readPoolingOrder();
+  });
+  check(await page.locator('#poolOptions .pool-row').count() === 2 && await page.inputValue('#poolWellCost') === '8750000',
+    `${vp.name}: pooling reads options and well cost from pasted order text`);
   const hvs = await page.textContent('#hvsSummary');
   check(/Holding|Selling/.test(hvs), `${vp.name}: hold-vs-sell comparison renders`);
   const monthly = await page.textContent('#r-monthly');
