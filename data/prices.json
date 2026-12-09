@@ -1,7 +1,23 @@
 {
- "updated": "2026-12-08",
+ "updated": "2026-12-09",
  "windowDays": 30,
- "source": "seed values; replaced by the weekly FRED refresh",
- "oil": {"series": "DCOILWTICO", "label": "WTI crude, Cushing OK", "unit": "$/bbl", "average": 85.0, "latest": 86.72, "asOf": "2026-12-01", "observations": 0},
- "gas": {"series": "DHHNGSP", "label": "Henry Hub natural gas", "unit": "$/MMBtu", "average": 3.0, "latest": 3.0, "asOf": "2026-11-11", "observations": 0}
+ "source": "FRED (EIA spot prices)",
+ "oil": {
+  "series": "DCOILWTICO",
+  "label": "WTI crude, Cushing OK",
+  "unit": "$/bbl",
+  "average": 89.25,
+  "latest": 86.72,
+  "asOf": "2026-12-01",
+  "observations": 21
+ },
+ "gas": {
+  "series": "DHHNGSP",
+  "label": "Henry Hub natural gas",
+  "unit": "$/MMBtu",
+  "average": 3.03,
+  "latest": 3.14,
+  "asOf": "2026-12-01",
+  "observations": 21
+ }
 }
