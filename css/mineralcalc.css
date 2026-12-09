@@ -282,7 +282,6 @@ input.err { border-color: var(--red); background: rgba(160,48,48,0.06); }
 .sev-sources-note { font-size: 0.74rem; color: var(--dim); line-height: 1.7; margin-bottom: 12px; font-style: italic; }
 .sev-back-link { font-family: 'Inter', sans-serif; font-size: 0.78rem; font-weight: 500; color: var(--amber-text); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
 .sev-back-link:hover { color: var(--amber-text-hover); }
-.state-driven-field { border-left: 2px solid var(--amber-border); padding-left: 10px; margin-left: 2px; }
 .ok-newwell-row { margin-top: 8px; padding: 8px 10px; background: var(--amber-dim); border: 1px solid var(--amber-border); }
 .ok-newwell-label { display: flex; align-items: flex-start; gap: 7px; font-size: 0.74rem; color: var(--text); font-family: 'Inter', sans-serif; cursor: pointer; line-height: 1.5; }
 .ok-newwell-label input { margin-top: 2px; accent-color: var(--amber); cursor: pointer; }
@@ -674,8 +673,8 @@ footer { background: var(--nav-bg); border-top: 3px solid var(--amber); padding:
   .chip-row { gap: 4px; }
   .acre-chip { padding: 3px 8px; font-size: 0.68rem; }
 }
+@media (max-width: 340px) { .stat-grid { grid-template-columns: 1fr; } }
 @media (max-width: 480px) {
-  .stat-grid { grid-template-columns: 1fr; }
   .stat-card.gold-border .stat-val { font-size: 1.35rem; }
   .bonus-big { font-size: 1.4rem; }
   .dcalc-fields { grid-template-columns: 1fr; }
@@ -813,8 +812,30 @@ body { color: var(--ink); font-size: 16px; }
 .wrap + .wrap { border-top: 1px solid var(--rule); }
 .wrap h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); letter-spacing: -0.015em; margin-bottom: 10px; }
 .section-intro { color: var(--muted); font-size: 1rem; max-width: 46em; margin-bottom: 36px; line-height: 1.65; }
-.sub-h { font-size: 1.4rem; margin: 56px 0 6px; color: var(--ink); }
-.sub-h:first-of-type { margin-top: 36px; }
+/* Lease, sell or hold: three choices as one row of tabs, the chosen one filled like the
+   calculator's toggles, with a notch pointing down at its tool */
+.choice-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--border-dark); background: var(--card); margin: 0 0 30px; }
+.choice-tab { appearance: none; position: relative; display: grid; align-content: start; gap: 3px; min-width: 0; padding: 15px 20px 14px;
+  background: none; border: 0; border-left: 1px solid var(--border-dark); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.choice-tab:first-child { border-left: 0; }
+.choice-tab:hover { background: var(--card2); }
+.choice-name { font-family: 'Playfair Display', serif; font-size: 1.12rem; font-weight: 700; line-height: 1.25; }
+.choice-hint { font-family: 'Inter', sans-serif; font-size: 0.82rem; line-height: 1.4; color: var(--muted); }
+.choice-short { display: none; }
+.choice-tab[aria-selected="true"] { background: var(--nav-bg); color: #F7F3EC; }
+.choice-tab[aria-selected="true"] .choice-hint { color: var(--mist); }
+.choice-tab[aria-selected="true"]::after { content: ''; position: absolute; left: 26px; bottom: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: var(--nav-bg); }
+.choice-tab:focus-visible { outline: 3px solid var(--amber); outline-offset: -3px; }
+.choice-panel > .bonus-intro { margin-bottom: 0; }
+@media (max-width: 640px) {
+  .choice-tabs { margin-bottom: 24px; }
+  .choice-tab { padding: 11px 8px 10px; text-align: center; justify-items: center; }
+  .choice-name { font-size: 0.95rem; }
+  .choice-hint, .choice-long { display: none; }
+  .choice-short { display: inline; }
+  .choice-tab[aria-selected="true"]::after { left: calc(50% - 9px); }
+}
+.hvs-tbl-toggle { margin: 0 0 12px; }
 .bonus-intro { font-size: 0.95rem; }
 
 /* ----- Calculator ----- */
@@ -826,6 +847,15 @@ body { color: var(--ink); font-size: 16px; }
 .panel { padding: 32px; }
 
 fieldset.step { border: none; margin: 0 0 30px; padding: 0; min-width: 0; }
+/* Short fields share a row whenever the inputs panel is wide enough for two */
+.inputs-panel { container: inputs / inline-size; }
+.field-pair { display: grid; grid-template-columns: minmax(0, 1fr); }
+@container inputs (min-width: 500px) {
+  .field-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+}
+.pair-note { margin: -12px 0 20px; }
+.step > .ok-newwell-row { margin: -8px 0 4px; }
+.step > .title-tool.open { margin: -10px 0 20px; }
 .step-title {
   display: flex; align-items: center; gap: 12px; width: 100%;
   font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 700; color: var(--ink);
@@ -955,11 +985,14 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 .bonus-row { font-size: 0.86rem; }
 
 /* ----- About strip ----- */
-.about-strip { background: var(--nav-bg); color: var(--mist); }
-.about-strip-inner { max-width: 760px; margin: 0 auto; padding: 84px 48px; }
-.about-strip h2 { color: #F7F3EC; font-size: clamp(1.7rem, 3vw, 2.2rem); margin-bottom: 18px; }
-.about-strip p { font-size: 1.02rem; line-height: 1.75; margin-bottom: 14px; }
-.about-strip a { color: var(--brass-hi); font-weight: 500; text-underline-offset: 3px; }
+/* Common questions with Why this exists beside them on wide screens */
+.closing-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 56px; align-items: start; }
+.closing-faq h2 { margin-bottom: 18px; }
+.about-card { background: var(--nav-bg); color: var(--mist); padding: 36px 36px 26px; border-top: 3px solid var(--amber); }
+.about-card h2 { color: #F7F3EC; font-size: clamp(1.5rem, 2.4vw, 1.9rem); margin-bottom: 16px; }
+.about-card p { font-size: 0.98rem; line-height: 1.72; margin-bottom: 14px; }
+.about-card a { color: var(--brass-hi); font-weight: 500; text-underline-offset: 3px; }
+@media (max-width: 920px) { .closing-grid { grid-template-columns: 1fr; gap: 40px; } .about-card { padding: 30px 22px 20px; } }
 
 /* ----- How it's built ----- */
 .how-wrap { padding: 120px 24px 96px; }
@@ -1029,7 +1062,6 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
     background: var(--amber); color: #fff; border: none; padding: 10px 16px;
     font: 600 0.9rem 'Inter', sans-serif; cursor: pointer;
   }
-  .about-strip-inner { padding: 60px 22px; }
   .how-diagram { margin: 10px 0 0; overflow-x: auto; }
   .how-diagram svg { min-width: 640px; }
   .analyzer-hero { padding: 100px 22px 56px; }
@@ -1329,3 +1361,68 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 @media (max-width: 480px) { .title-start { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .title-table .title-dec { display: none; } .title-table th, .title-table td { padding: 7px 8px; } }
 .wl-county { display: inline-block; margin-top: 8px; font-weight: 600; }
+
+/* ----- Less scrolling (December 2026): tighter vertical rhythm, a compact phone hero ----- */
+.wrap { padding: 64px 48px; }
+.hero { padding: 112px 48px 72px; }
+.exchange-band { padding: 72px 48px; }
+.income-chart { margin-bottom: 36px; }
+.decline-section { margin-bottom: 36px; }
+@media (max-width: 920px) {
+  .wrap { padding: 52px 22px; }
+  .exchange-band { padding: 52px 22px; }
+}
+@media (max-width: 640px) {
+  .wrap { padding: 44px 20px; }
+  .hero { padding: 88px 20px 40px; }
+  .hero-inner { gap: 28px; }
+  .hero h1 { margin-bottom: 18px; }
+  .hero-sub { font-size: 1rem; line-height: 1.65; margin-bottom: 24px; }
+  .hero-actions { flex-wrap: nowrap; margin-bottom: 20px; }
+  .hero-actions .btn-cta, .hero-actions .btn-ghost { flex: 1 1 0; justify-content: center; padding-left: 10px; padding-right: 10px; }
+  /* The plat shrinks to a thumbnail beside its caption instead of a full-width square */
+  .plat-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 16px; align-items: center; max-width: none; }
+  .plat-caption { margin-top: 0; gap: 4px; }
+  .pl-label { display: none; }
+  .pl-cap-line, .pl-cap-math { font-size: 0.8rem; }
+  .pl-cap-result { font-size: 1.12rem; }
+  .exchange-band { padding: 44px 20px; }
+  .exchange-art { display: none; }
+}
+@media (max-width: 360px) {
+  .hero-actions { flex-wrap: wrap; }
+  .hero-actions .btn-cta, .hero-actions .btn-ghost { flex-basis: 100%; }
+}
+
+/* Lease Analyzer: the hero already explains the drop zone, so the page gets to it sooner */
+.analyzer-hero { padding: 104px 48px 56px; }
+.stub-wrap { margin-top: 52px; }
+.analyzer-features { margin: 48px 0 40px; }
+.waitlist-box { padding: 30px 32px; margin: 0 auto 40px; }
+@media (max-width: 920px) {
+  .analyzer-hero { padding: 92px 22px 44px; }
+  /* The three promises read as one short list instead of three stacked cards */
+  .analyzer-features { gap: 0; background: var(--card); border: 1px solid var(--border-dark); border-top: 3px solid var(--amber); }
+  .analyzer-feature { background: none; border: 0; border-top: 1px solid var(--rule); padding: 16px 20px; }
+  .analyzer-feature:first-child { border-top: 0; }
+  .analyzer-feature h3 { margin-bottom: 4px; }
+}
+@media (max-width: 480px) { .stub-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; } }
+@media (max-width: 340px) { .stub-fields { grid-template-columns: 1fr; } }
+/* Paired stub fields keep their boxes on one line even when one label carries a hint */
+.stub-fields .input-group { display: flex; flex-direction: column; }
+.stub-fields .input-group > input, .stub-fields .input-group > select { margin-top: auto; }
+
+/* Methodology: on a phone each state reads as two lines (state and source, then the rate)
+   instead of a three-column table squeezed until the rate wraps a word per line.
+   The table keeps its row and cell roles in the markup, so it still reads as a table. */
+@media (max-width: 640px) {
+  .sev-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sev-table, .sev-table tbody { display: block; }
+  .sev-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--border); }
+  .sev-table tr:first-child { border-top: 1px solid var(--border-dark); }
+  .sev-table td { display: block; border: 0; padding: 0; background: none !important; }
+  .sev-table td:first-child { grid-column: 1; grid-row: 1; }
+  .sev-table td:nth-child(3) { grid-column: 2; grid-row: 1; text-align: right; }
+  .sev-table td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; line-height: 1.55; text-align: left; }
+}

@@ -171,6 +171,7 @@
       <fieldset class="step">
         <legend class="step-title"><span class="step-num" aria-hidden="true">1</span>Your interest</legend>
 
+      <div class="field-pair">
       <div class="input-group">
         <div class="label-row">
           Spacing unit size
@@ -202,22 +203,23 @@
         <button class="royalty-callout-toggle" type="button" onclick="toggleTitleTool()" aria-expanded="false" aria-controls="titlePanel">
           Work out your NMA from your deeds <span id="titleArrow" aria-hidden="true">▾</span>
         </button>
-        <div class="royalty-callout title-tool" id="titlePanel">
-          <p>Follow the minerals from an owner you know through each deed and inheritance to today. Fractions stay exact, the way a title examiner works them. The example shows the idea; replace it with your own chain.</p>
-          <div class="title-start">
-            <div><label for="titleAcres">Acres in the tract</label><input type="number" id="titleAcres" min="0.01" step="any"></div>
-            <div><label for="titleStartName">Owner at the start</label><input type="text" id="titleStartName" autocomplete="off"></div>
-            <div><label for="titleStartShare">Share of the minerals they owned</label><input type="text" id="titleStartShare" inputmode="decimal" autocomplete="off"></div>
-          </div>
-          <ol class="title-steps" id="titleSteps"></ol>
-          <div class="title-add">
-            <button type="button" class="link-btn" onclick="addTitleStep('convey')">Add a deed</button>
-            <button type="button" class="link-btn" onclick="addTitleStep('heirs')">Add an inheritance</button>
-            <button type="button" class="link-btn" onclick="resetTitleChain()">Start over with the example</button>
-          </div>
-          <datalist id="titleNames"></datalist>
-          <div class="title-out" id="titleOut" aria-live="polite"></div>
+      </div>
+      </div>
+      <div class="royalty-callout title-tool" id="titlePanel">
+        <p>Follow the minerals from an owner you know through each deed and inheritance to today. Fractions stay exact, the way a title examiner works them. The example shows the idea; replace it with your own chain.</p>
+        <div class="title-start">
+          <div><label for="titleAcres">Acres in the tract</label><input type="number" id="titleAcres" min="0.01" step="any"></div>
+          <div><label for="titleStartName">Owner at the start</label><input type="text" id="titleStartName" autocomplete="off"></div>
+          <div><label for="titleStartShare">Share of the minerals they owned</label><input type="text" id="titleStartShare" inputmode="decimal" autocomplete="off"></div>
         </div>
+        <ol class="title-steps" id="titleSteps"></ol>
+        <div class="title-add">
+          <button type="button" class="link-btn" onclick="addTitleStep('convey')">Add a deed</button>
+          <button type="button" class="link-btn" onclick="addTitleStep('heirs')">Add an inheritance</button>
+          <button type="button" class="link-btn" onclick="resetTitleChain()">Start over with the example</button>
+        </div>
+        <datalist id="titleNames"></datalist>
+        <div class="title-out" id="titleOut" aria-live="polite"></div>
       </div>
 
       <div class="input-group">
@@ -259,6 +261,7 @@
       <fieldset class="step">
         <legend class="step-title"><span class="step-num" aria-hidden="true">2</span>The wells</legend>
 
+      <div class="field-pair">
       <div class="input-group">
         <div class="label-row">
           Wells producing now
@@ -269,18 +272,6 @@
         <input type="number" id="numWells" value="1" min="0" max="20" step="1">
         <div class="err-msg" id="e-numWells">Enter 1–20 wells.</div>
       </div>
-
-      <div class="input-group" id="devGroup">
-        <div class="label-row">
-          Wells still to be drilled
-          <div class="tip-wrap"><span class="tip-icon">?</span>
-            <div class="tip-box">Permitted or planned wells that will come online later. Each group starts producing at the start of its year with the same initial rate and decline as the wells above, and gets its own 36-month Oklahoma tax tier. Permits from the well lookup can fill this in.</div>
-          </div>
-        </div>
-        <div id="futureWellsList" class="future-list"></div>
-        <button type="button" class="link-btn" id="addFutureBtn" onclick="addFutureWell()">Add planned wells</button>
-      </div>
-
       <div class="input-group">
         <div class="label-row">
           Main product
@@ -292,6 +283,18 @@
           <button id="btnOil" class="active" onclick="setCommodity('oil', true)">Oil (BBL)</button>
           <button id="btnGas" onclick="setCommodity('gas', true)">Gas (MCF)</button>
         </div>
+      </div>
+      </div>
+
+      <div class="input-group" id="devGroup">
+        <div class="label-row">
+          Wells still to be drilled
+          <div class="tip-wrap"><span class="tip-icon">?</span>
+            <div class="tip-box">Permitted or planned wells that will come online later. Each group starts producing at the start of its year with the same initial rate and decline as the wells above, and gets its own 36-month Oklahoma tax tier. Permits from the well lookup can fill this in.</div>
+          </div>
+        </div>
+        <div id="futureWellsList" class="future-list"></div>
+        <button type="button" class="link-btn" id="addFutureBtn" onclick="addFutureWell()">Add planned wells</button>
       </div>
 
       <div class="input-group">
@@ -381,36 +384,13 @@
           <div class="dcalc-note" id="dcalcHistNote">Enter at least 2 months of production data to calculate decline rate.</div>
         </div>
 
-        <!-- DECLINE MODEL -->
-        <div class="label-row" style="margin-top:14px;">
-          Decline curve
-          <div class="tip-wrap"><span class="tip-icon">?</span>
-            <div class="tip-box">Exponential applies a constant annual decline — simple and conservative. Hyperbolic (Arps) matches shale behavior: steep early decline that flattens into a long tail, then switches to a terminal exponential rate. Reserve engineers and mineral buyers typically model horizontal wells hyperbolically.<a class="tip-link" href="#" onclick="return goToGlossary('acc-decline')">How decline models work →</a></div>
-          </div>
-        </div>
-        <div class="toggle-row" style="max-width:300px;">
-          <button id="btnDeclExp" onclick="setDeclineModel('exp', true)">Exponential</button>
-          <button id="btnDeclHyp" class="active" onclick="setDeclineModel('hyp', true)">Hyperbolic (Arps)</button>
-        </div>
-        <div class="sub-input show" id="hypParamsWrap">
-          <div class="dcalc-fields" style="margin-top:8px;">
-            <div class="dcalc-field">
-              <label class="dcalc-field-label" for="bFactor">b-factor <span class="dcalc-unit">(0.3–1.5)</span></label>
-              <input type="number" id="bFactor" class="dcalc-input" value="1.1" min="0.3" max="1.5" step="0.05">
-            </div>
-            <div class="dcalc-field">
-              <label class="dcalc-field-label" for="terminalDecline">Terminal decline <span class="dcalc-unit">%/yr</span></label>
-              <input type="number" id="terminalDecline" class="dcalc-input" value="6" min="2" max="20" step="0.5">
-            </div>
-          </div>
-          <div class="field-note">The slider above sets year-1 decline. Shale b-factors typically run 0.8–1.4. Once the hyperbolic curve flattens to the terminal rate, decline continues exponentially at that rate — the convention used in reserve reports.</div>
-        </div>
       </div>
       </fieldset>
 
       <fieldset class="step">
         <legend class="step-title"><span class="step-num" aria-hidden="true">3</span>Price and taxes</legend>
 
+      <div class="field-pair">
       <div class="input-group">
         <div class="label-row">
           Price
@@ -425,9 +405,7 @@
              target="_blank" rel="noopener noreferrer">Live Prices ↗</a>
         </div>
         <div class="err-msg" id="e-commodityPrice">Must be a positive number.</div>
-        <div class="field-note"><span id="priceNote">Default is a recent benchmark average. Use the realized price from your check stub if you have one.</span></div>
       </div>
-
       <div class="input-group">
         <div class="label-row">
           Price scenario
@@ -445,7 +423,10 @@
           <input type="number" id="priceCustom" value="85.00" min="0.01" step="0.01" placeholder="Effective price ($/unit)">
         </div>
       </div>
+      </div>
+      <div class="field-note pair-note"><span id="priceNote">Starting price is a recent benchmark average. Use the realized price on your check stub if you have one.</span></div>
 
+      <div class="field-pair">
       <div class="input-group">
         <div class="label-row">
           State
@@ -469,32 +450,58 @@
           <option value="MT">Montana — 14.8% royalty interest</option>
           <option value="custom">Custom — enter rate manually</option>
         </select>
-        <div class="field-note">Selecting a state auto-fills the severance rate for your selected commodity — you can still edit it manually.</div>
       </div>
-
-      <div class="input-group state-driven-field">
+      <div class="input-group">
         <div class="label-row">
           Severance tax (%) <span class="auto-fill-tag" id="sevTagLabel">auto-filled</span>
           <div class="tip-wrap"><span class="tip-icon">?</span>
-            <div class="tip-box">State tax on production at the wellhead. Deducted by the operator before your check is issued. Exemptions for new horizontal wells may reduce your effective rate.<a class="tip-link" href="#" onclick="return goToGlossary('acc-severance')">Rates by state &amp; exemptions →</a></div>
+            <div class="tip-box">State tax on production at the wellhead. Deducted by the operator before your check is issued. Exemptions for new horizontal wells, stripper wells and enhanced recovery can lower the rate.<a class="tip-link" href="#" onclick="return goToGlossary('acc-severance')">Rates by state &amp; exemptions →</a></div>
           </div>
         </div>
         <input type="number" id="severanceTax" value="5.0" min="0" max="25" step="0.01">
         <div class="err-msg" id="e-severanceTax">Enter a rate between 0 and 25%.</div>
-        <div class="ok-newwell-row" id="okNewWellWrap">
-          <label class="ok-newwell-label">
-            <input type="checkbox" id="okNewWell" checked onchange="toggleOkNewWell()">
-            New well — <strong>5%</strong> for first 36 months, then <strong>7%</strong> <span class="ok-newwell-cite">(HB 1010xx, 2018)</span>
-          </label>
-          <div class="field-note" id="okNewWellNote">Years 1–3 of the projection are taxed at 5%; years 4+ at 7%. Uncheck for wells already past 36 months of production.</div>
-        </div>
-        <div class="field-note">Exemptions for stripper wells and enhanced recovery may further reduce your effective rate.</div>
+      </div>
+      </div>
+      <div class="ok-newwell-row" id="okNewWellWrap">
+        <label class="ok-newwell-label">
+          <input type="checkbox" id="okNewWell" checked onchange="toggleOkNewWell()">
+          New well — <strong>5%</strong> for first 36 months, then <strong>7%</strong> <span class="ok-newwell-cite">(HB 1010xx, 2018)</span>
+        </label>
+        <div class="field-note" id="okNewWellNote">Uncheck for a well already past 36 months of production.</div>
       </div>
       </fieldset>
 
       <details class="more-assumptions" id="moreAssumptions">
-        <summary>More assumptions <span class="summary-hint">Years, discount rate, other taxes, deductions</span></summary>
+        <summary>More assumptions <span class="summary-hint">Decline curve, years, discount rate, other taxes, deductions</span></summary>
 
+      <div class="input-group">
+        <div class="label-row">
+          Decline curve
+          <div class="tip-wrap"><span class="tip-icon">?</span>
+            <div class="tip-box">Exponential applies a constant annual decline — simple and conservative. Hyperbolic (Arps) matches shale behavior: steep early decline that flattens into a long tail, then switches to a terminal exponential rate. Reserve engineers and mineral buyers typically model horizontal wells hyperbolically.<a class="tip-link" href="#" onclick="return goToGlossary('acc-decline')">How decline models work →</a></div>
+          </div>
+        </div>
+        <div class="toggle-row" style="max-width:300px;">
+          <button id="btnDeclExp" onclick="setDeclineModel('exp', true)">Exponential</button>
+          <button id="btnDeclHyp" class="active" onclick="setDeclineModel('hyp', true)">Hyperbolic (Arps)</button>
+        </div>
+        <div class="sub-input show" id="hypParamsWrap">
+          <div class="dcalc-fields" style="margin-top:8px;">
+            <div class="dcalc-field">
+              <label class="dcalc-field-label" for="bFactor">b-factor <span class="dcalc-unit">(0.3–1.5)</span></label>
+              <input type="number" id="bFactor" class="dcalc-input" value="1.1" min="0.3" max="1.5" step="0.05">
+            </div>
+            <div class="dcalc-field">
+              <label class="dcalc-field-label" for="terminalDecline">Terminal decline <span class="dcalc-unit">%/yr</span></label>
+              <input type="number" id="terminalDecline" class="dcalc-input" value="6" min="2" max="20" step="0.5">
+            </div>
+          </div>
+          <div class="field-note">The first-year decline slider sets year 1. Shale b-factors typically run 0.8–1.4. Once the hyperbolic curve flattens to the terminal rate, decline continues exponentially at that rate — the convention used in reserve reports.</div>
+        </div>
+      </div>
+
+
+      <div class="field-pair">
       <div class="input-group">
         <div class="label-row">
           Years to project
@@ -521,7 +528,9 @@
         </div>
         <div class="field-note">NPV discounts your full royalty stream to present value — how mineral buyers price acquisitions.</div>
       </div>
+      </div>
 
+      <div class="field-pair">
       <div class="input-group">
         <div class="label-row">
           Other production taxes (%)
@@ -532,10 +541,9 @@
         <input type="number" id="adValoremTax" value="0.095" min="0" max="10" step="0.001">
         <div class="err-msg" id="e-adValoremTax">Enter a rate between 0 and 10%.</div>
       </div>
-
       <div class="input-group">
         <div class="label-row">
-          Post-production deductions <span style="font-size:0.7rem;color:var(--dim);font-weight:400">(gathering, compression, processing)</span>
+          Post-production deductions
           <div class="tip-wrap"><span class="tip-icon">?</span>
             <div class="tip-box">Some leases allow operators to deduct gathering, compression, and processing costs before calculating your royalty — reducing your check by 5–25%. Depends entirely on your lease language.<a class="tip-link" href="#" onclick="return goToGlossary('acc-limitations')">What to look for in your lease →</a></div>
           </div>
@@ -549,6 +557,7 @@
           </div>
           <div class="field-note">National average is approximately 10–20% depending on lease language and location.</div>
         </div>
+      </div>
       </div>
       </details>
 
@@ -685,7 +694,7 @@
     </div>
     <button class="btn-tbl-toggle" id="sensExpandBtn" onclick="toggleSensRows()" aria-expanded="false">Show ±30–40% prices</button>
   </div>
-  <div class="tbl-scroll" style="margin-bottom:48px;" tabindex="0" role="region" aria-label="Royalty at other prices and royalty rates">
+  <div class="tbl-scroll" tabindex="0" role="region" aria-label="Royalty at other prices and royalty rates">
     <table><thead id="sensHead"></thead><tbody id="sensBody"></tbody></table>
   </div>
   </div>
@@ -694,9 +703,21 @@
 <!-- ===== DECISIONS ===== -->
 <section class="wrap" id="decisions">
   <h2>Lease, sell or hold</h2>
-  <p class="section-intro">The choices mineral owners face most: a bonus to sign a lease, the options in a pooling order, and cash for the minerals themselves. All three use the estimate above.</p>
+  <p class="section-intro">The three choices mineral owners face most. Pick the one in front of you; each uses the estimate above.</p>
 
-  <h3 class="sub-h" id="bonus">A lease bonus</h3>
+  <div class="choice-tabs" role="tablist" aria-label="Choices to compare">
+    <button type="button" class="choice-tab" role="tab" id="tab-bonus" aria-controls="bonus" aria-labelledby="tab-bonus-name" aria-describedby="tab-bonus-hint" aria-selected="true" tabindex="0">
+      <span class="choice-name" id="tab-bonus-name"><span class="choice-long">A lease bonus</span><span class="choice-short">Lease bonus</span></span><span class="choice-hint" id="tab-bonus-hint">Cash to sign, against the royalty</span>
+    </button>
+    <button type="button" class="choice-tab" role="tab" id="tab-pooling" aria-controls="pooling" aria-labelledby="tab-pooling-name" aria-describedby="tab-pooling-hint" aria-selected="false" tabindex="-1">
+      <span class="choice-name" id="tab-pooling-name"><span class="choice-long">A pooling order</span><span class="choice-short">Pooling</span></span><span class="choice-hint" id="tab-pooling-hint">Bonus and royalty, or pay to participate</span>
+    </button>
+    <button type="button" class="choice-tab" role="tab" id="tab-sell" aria-controls="sell" aria-labelledby="tab-sell-name" aria-describedby="tab-sell-hint" aria-selected="false" tabindex="-1">
+      <span class="choice-name" id="tab-sell-name"><span class="choice-long">An offer to buy</span><span class="choice-short">Offer to buy</span></span><span class="choice-hint" id="tab-sell-hint">Sell now or hold, year by year</span>
+    </button>
+  </div>
+
+  <div class="choice-panel" role="tabpanel" id="bonus" aria-labelledby="tab-bonus-name">
   <p class="bonus-intro">How the bonus compares with the royalty the same acreage would earn if a well is drilled.</p>
   <div class="bonus-grid">
     <div class="panel">
@@ -751,7 +772,9 @@
     </div>
   </div>
 
-  <h3 class="sub-h" id="pooling">A pooling order</h3>
+  </div>
+
+  <div class="choice-panel" role="tabpanel" id="pooling" aria-labelledby="tab-pooling-name" hidden>
   <p class="bonus-intro">If your minerals are unleased and an operator pools your unit, the Corporation Commission sets your choices: take a cash bonus and a royalty, or participate by paying your share of each well's cost and keeping your full share of production. Orders usually give 20 days to elect in writing, and an owner who doesn't elect gets the option the order names. If your minerals are leased, your lessee makes this election and your lease royalty applies.</p>
   <div class="bonus-grid" id="poolGrid">
     <div class="panel">
@@ -815,7 +838,9 @@
     <p class="hvs-note">Before income taxes. Bonus is treated as paid now; participating pays each well's cost when it's drilled. This compares options; it is not legal advice on an election.</p>
   </div>
 
-  <h3 class="sub-h" id="sell">An offer to buy your minerals</h3>
+  </div>
+
+  <div class="choice-panel" role="tabpanel" id="sell" aria-labelledby="tab-sell-name" hidden>
   <p class="bonus-intro">Buyers price minerals as a discounted stream of future royalty. This shows the value they are likely working from and the value to you, so you can see the gap.</p>
   <div class="bonus-grid" id="sellGrid">
     <div class="panel">
@@ -951,13 +976,15 @@
     </div>
     <div class="hvs-summary" id="hvsSummary"></div>
     <div class="income-chart hvs-chart" id="hvsChart"></div>
-    <div class="tbl-scroll" tabindex="0" role="region" aria-label="Hold or sell at selected years">
+    <button type="button" class="btn-tbl-toggle hvs-tbl-toggle" id="hvsTableBtn" aria-expanded="false" aria-controls="hvsTableWrap" onclick="toggleHvsTable()">Show the table</button>
+    <div class="tbl-scroll hvs-tbl-wrap" id="hvsTableWrap" tabindex="0" role="region" aria-label="Hold or sell at selected years" hidden>
       <table class="hvs-table">
         <thead><tr><th scope="col">Year</th><th scope="col">Sell and invest</th><th scope="col">Hold: checks collected, invested</th><th scope="col">Hold: plus what the minerals are still worth</th></tr></thead>
         <tbody id="hvsBody"></tbody>
       </table>
     </div>
     <p class="hvs-note">A sale of minerals is usually taxed as a capital gain and royalties as ordinary income; check "Compare after income taxes" to see the difference. Royalty owners deduct 15% percentage depletion (limited to 65% of taxable income, which this ignores). Estimates, not tax advice. The "still worth" line values the royalty left after that year at your <span id="hvsOwnerRate">10</span>% discount rate.</p>
+  </div>
   </div>
 </section>
 
@@ -997,7 +1024,9 @@
 </section>
 
 <!-- ===== FAQ ===== -->
-<section class="wrap" id="faq">
+<section class="wrap closing" id="faq">
+  <div class="closing-grid">
+  <div class="closing-faq">
   <h2>Common questions</h2>
   <div class="accordion">
     <div class="accordion-item">
@@ -1025,16 +1054,15 @@
       <div class="acc-body"><div class="acc-inner"><p>A lease bonus is a one-time payment per net mineral acre; royalties pay for the life of production. Compare the bonus to projected royalty income over the lease's primary term — if a well is drilled, royalty income from a single horizontal well usually exceeds a typical bonus within the first year or two. If no well is ever drilled, the bonus is all you receive.</p></div></div>
     </div>
   </div>
+  </div>
 
-</section>
-
-<!-- ===== ABOUT ===== -->
-<section class="about-strip" id="about">
-  <div class="about-strip-inner">
-    <h2>Why this exists</h2>
+  <!-- ===== ABOUT ===== -->
+  <aside class="about-card" id="about" aria-labelledby="aboutTitle">
+    <h2 id="aboutTitle">Why this exists</h2>
     <p>When a landman calls with a lease offer, most mineral owners have no quick way to judge it. The bonus sounds like real money, but nobody shows them what the royalty would be worth over the life of a well. That math usually lives in the operator's spreadsheet.</p>
     <p>MineralCalc puts the same math in the owner's hands: real Oklahoma well data, the decline curves reserve engineers use, and a plain-English read of the lease. It is free, and it is not a substitute for a licensed landman, engineer or attorney.</p>
     <p><a href="#how" onclick="showView('how'); return false;">How it's built</a></p>
+  </aside>
   </div>
 </section>
 
@@ -1201,74 +1229,74 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
   <!-- ===== STATE SEVERANCE TAX SOURCES ===== -->
   <div class="sev-sources" id="sev-sources">
     <div class="sev-sources-title">State Severance Tax Sources</div>
-    <div class="sev-scroll"><table class="sev-table">
-      <thead>
-        <tr>
-          <th>State</th>
-          <th>Standard Rate</th>
-          <th>Official Source</th>
+    <div class="sev-scroll"><table class="sev-table" role="table" aria-label="State severance tax rates and sources">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader">State</th>
+          <th role="columnheader">Standard Rate</th>
+          <th role="columnheader">Official Source</th>
         </tr>
       </thead>
-      <tbody>
-        <tr>
-          <td>Oklahoma</td>
-          <td>5% first 36 months of production, 7% thereafter (HB 1010xx, 2018) — modeled automatically by this calculator</td>
-          <td><a href="https://okpolicy.org/gross-production-tax/" target="_blank" rel="noopener">okpolicy.org ↗</a></td>
+      <tbody role="rowgroup">
+        <tr role="row">
+          <td role="cell">Oklahoma</td>
+          <td role="cell">5% first 36 months of production, 7% thereafter (HB 1010xx, 2018) — modeled automatically by this calculator</td>
+          <td role="cell"><a href="https://okpolicy.org/gross-production-tax/" target="_blank" rel="noopener">okpolicy.org ↗</a></td>
         </tr>
-        <tr>
-          <td>Texas</td>
-          <td>4.6% oil / 7.5% gas</td>
-          <td><a href="https://comptroller.texas.gov/taxes/oil-gas/" target="_blank" rel="noopener">comptroller.texas.gov ↗</a></td>
+        <tr role="row">
+          <td role="cell">Texas</td>
+          <td role="cell">4.6% oil / 7.5% gas</td>
+          <td role="cell"><a href="https://comptroller.texas.gov/taxes/oil-gas/" target="_blank" rel="noopener">comptroller.texas.gov ↗</a></td>
         </tr>
-        <tr>
-          <td>North Dakota</td>
-          <td>Oil: ~10% combined (5% gross production + 5% extraction tax). Gas: flat $0.0555/MCF for FY2026, adjusted annually — roughly 1.7% of value at $3.25 gas, which is what this calculator auto-fills.</td>
-          <td><a href="https://www.tax.nd.gov/business/oil-and-gas-severance-tax" target="_blank" rel="noopener">tax.nd.gov ↗</a></td>
+        <tr role="row">
+          <td role="cell">North Dakota</td>
+          <td role="cell">Oil: ~10% combined (5% gross production + 5% extraction tax). Gas: flat $0.0555/MCF for FY2026, adjusted annually — roughly 1.7% of value at $3.25 gas, which is what this calculator auto-fills.</td>
+          <td role="cell"><a href="https://www.tax.nd.gov/business/oil-and-gas-severance-tax" target="_blank" rel="noopener">tax.nd.gov ↗</a></td>
         </tr>
-        <tr>
-          <td>Wyoming</td>
-          <td>6.0%</td>
-          <td><a href="https://headwaterseconomics.org/wp-content/uploads/state-energy-policies-wy.pdf" target="_blank" rel="noopener">headwaterseconomics.org ↗</a></td>
+        <tr role="row">
+          <td role="cell">Wyoming</td>
+          <td role="cell">6.0%</td>
+          <td role="cell"><a href="https://headwaterseconomics.org/wp-content/uploads/state-energy-policies-wy.pdf" target="_blank" rel="noopener">headwaterseconomics.org ↗</a></td>
         </tr>
-        <tr>
-          <td>New Mexico</td>
-          <td>6.9% effective combined rate</td>
-          <td><a href="https://headwaterseconomics.org/wp-content/uploads/state-energy-policies-nm.pdf" target="_blank" rel="noopener">headwaterseconomics.org ↗</a></td>
+        <tr role="row">
+          <td role="cell">New Mexico</td>
+          <td role="cell">6.9% effective combined rate</td>
+          <td role="cell"><a href="https://headwaterseconomics.org/wp-content/uploads/state-energy-policies-nm.pdf" target="_blank" rel="noopener">headwaterseconomics.org ↗</a></td>
         </tr>
-        <tr>
-          <td>Colorado</td>
-          <td>2.0% base (tiered by gross income)</td>
-          <td><a href="https://coloradonewsline.com/2024/05/08/how-colorados-new-oil-and-gas-production-fees-stack-up-against-other-states/" target="_blank" rel="noopener">coloradonewsline.com ↗</a></td>
+        <tr role="row">
+          <td role="cell">Colorado</td>
+          <td role="cell">2.0% base (tiered by gross income)</td>
+          <td role="cell"><a href="https://coloradonewsline.com/2024/05/08/how-colorados-new-oil-and-gas-production-fees-stack-up-against-other-states/" target="_blank" rel="noopener">coloradonewsline.com ↗</a></td>
         </tr>
-        <tr>
-          <td>Louisiana</td>
-          <td>12.5% for wells drilled before July 2025; 6.5% for wells drilled on or after July 1, 2025 (HB 600 / Act 295). This calculator auto-fills 12.5% — lower it to 6.5% for new wells.</td>
-          <td><a href="https://weaver.com/resources/louisiana-and-texas-severance-tax-legislation-changes-what-you-need-to-know/" target="_blank" rel="noopener">weaver.com ↗</a></td>
+        <tr role="row">
+          <td role="cell">Louisiana</td>
+          <td role="cell">12.5% for wells drilled before July 2025; 6.5% for wells drilled on or after July 1, 2025 (HB 600 / Act 295). This calculator auto-fills 12.5% — lower it to 6.5% for new wells.</td>
+          <td role="cell"><a href="https://weaver.com/resources/louisiana-and-texas-severance-tax-legislation-changes-what-you-need-to-know/" target="_blank" rel="noopener">weaver.com ↗</a></td>
         </tr>
-        <tr>
-          <td>West Virginia</td>
-          <td>5.0%</td>
-          <td><a href="https://wvtreasury.gov/Transparency/Revenue-Distributions/Oil-and-Gas-Severance" target="_blank" rel="noopener">wvtreasury.gov ↗</a></td>
+        <tr role="row">
+          <td role="cell">West Virginia</td>
+          <td role="cell">5.0%</td>
+          <td role="cell"><a href="https://wvtreasury.gov/Transparency/Revenue-Distributions/Oil-and-Gas-Severance" target="_blank" rel="noopener">wvtreasury.gov ↗</a></td>
         </tr>
-        <tr>
-          <td>Kansas</td>
-          <td>8.0%</td>
-          <td><a href="https://www.ncsl.org/energy/state-oil-and-gas-severance-taxes" target="_blank" rel="noopener">ncsl.org ↗</a></td>
+        <tr role="row">
+          <td role="cell">Kansas</td>
+          <td role="cell">8.0%</td>
+          <td role="cell"><a href="https://www.ncsl.org/energy/state-oil-and-gas-severance-taxes" target="_blank" rel="noopener">ncsl.org ↗</a></td>
         </tr>
-        <tr>
-          <td>Utah</td>
-          <td>3.0%</td>
-          <td><a href="https://www.ncsl.org/energy/state-oil-and-gas-severance-taxes" target="_blank" rel="noopener">ncsl.org ↗</a></td>
+        <tr role="row">
+          <td role="cell">Utah</td>
+          <td role="cell">3.0%</td>
+          <td role="cell"><a href="https://www.ncsl.org/energy/state-oil-and-gas-severance-taxes" target="_blank" rel="noopener">ncsl.org ↗</a></td>
         </tr>
-        <tr>
-          <td>Pennsylvania</td>
-          <td>0% severance (impact fee only)</td>
-          <td><a href="https://www.ncsl.org/energy/state-oil-and-gas-severance-taxes" target="_blank" rel="noopener">ncsl.org ↗</a></td>
+        <tr role="row">
+          <td role="cell">Pennsylvania</td>
+          <td role="cell">0% severance (impact fee only)</td>
+          <td role="cell"><a href="https://www.ncsl.org/energy/state-oil-and-gas-severance-taxes" target="_blank" rel="noopener">ncsl.org ↗</a></td>
         </tr>
-        <tr>
-          <td>Montana</td>
-          <td>Oil &amp; gas production tax: ~9% working interest / 14.8% non-working (royalty) interest for post-1999 primary production. This calculator auto-fills 14.8% — the rate royalty owners actually pay. Drilling-incentive holiday rates may apply to a well's first months.</td>
-          <td><a href="https://revenue.mt.gov/taxes/nature-resource-taxes/oil-and-natural-gas-production" target="_blank" rel="noopener">revenue.mt.gov ↗</a></td>
+        <tr role="row">
+          <td role="cell">Montana</td>
+          <td role="cell">Oil &amp; gas production tax: ~9% working interest / 14.8% non-working (royalty) interest for post-1999 primary production. This calculator auto-fills 14.8% — the rate royalty owners actually pay. Drilling-incentive holiday rates may apply to a well's first months.</td>
+          <td role="cell"><a href="https://revenue.mt.gov/taxes/nature-resource-taxes/oil-and-natural-gas-production" target="_blank" rel="noopener">revenue.mt.gov ↗</a></td>
         </tr>
       </tbody>
     </table></div>
@@ -1290,8 +1318,7 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
   </div>
 
   <section class="wrap">
-    <h2 style="margin-bottom:10px">Your lease, translated</h2>
-    <p class="bonus-intro" style="margin-bottom:24px">Drop in a lease PDF and the analyzer reads the text, pulls the key terms, and flags the clauses that most often cost mineral owners money. Nothing is uploaded — the PDF is parsed locally by your own browser.</p>
+    <h2 style="margin-bottom:20px">Your lease, translated</h2>
 
     <div id="lease-drop" class="lease-drop" tabindex="0" role="button" aria-label="Upload a lease PDF"
          onclick="document.getElementById('leaseFile').click()"
@@ -1433,7 +1460,7 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
       </div>
     </div>
 
-    <div class="analyzer-features" style="margin-top:56px;">
+    <div class="analyzer-features">
       <div class="analyzer-feature">
         <h3>Private by construction</h3>
         <p>The PDF is read by JavaScript running in your browser. There is no upload, no server and no copy of your lease anywhere but your own device. Scanned county records are read the same way, with on-device text recognition.</p>
@@ -1448,7 +1475,7 @@ Glossary of Key Terms <span class="acc-icon" aria-hidden="true">+</span>
       </div>
     </div>
 
-    <div class="waitlist-box" id="analyzer-waitlist" style="margin-top:56px;">
+    <div class="waitlist-box" id="analyzer-waitlist">
       <h3>Hear when the analyzer improves</h3>
       <p>New clause checks are added over time. Leave your email if you'd like a note when significant updates ship.</p>
       <form id="waitlistForm" onsubmit="submitWaitlist(event)">
@@ -1556,7 +1583,7 @@ present value     = Σ monthly royalty ÷ (1 + r)^((month + ½) ÷ 12)</pre>
     <section class="how-sec">
       <h2>Testing</h2>
       <p>The calculation engine, lease rules, pooling-order reader, chain-of-title math and section parser are plain functions with no page code in them, so they run under Node's test runner. The engine is checked against closed-form results and against numerical integration of its own decline curves. Title math uses exact fractions, so heirs' shares always add back to exactly what the first owner held. The analyzer is checked against a set of sample leases, each written to exercise one family of real-world wording; every miss found in review becomes a new sample.</p>
-      <p>A browser test then loads the site on a desktop, a tablet and two phone sizes and works through the calculator, the well lookup, the Lease Analyzer, the pooling and check stub tools and the Exchange, runs an accessibility audit against WCAG 2.1 AA, and checks that the site still works with the network switched off. A layout test records which sections every page shows at each width, so a page that shows another page's sections, or loses its own, fails the build. All of it runs on every change.</p>
+      <p>A browser test then loads the site on a desktop, a tablet and two phone sizes and works through the calculator, the well lookup, the Lease Analyzer, the pooling and check stub tools and the Exchange, runs an accessibility audit against WCAG 2.1 AA, and checks that the site still works with the network switched off. A layout test records which sections every page shows at each width, so a page that shows another page's sections, or loses its own, fails the build, and it holds each page to a height budget so the site stays short to scroll. All of it runs on every change.</p>
     </section>
 
     <section class="how-sec how-built-with">

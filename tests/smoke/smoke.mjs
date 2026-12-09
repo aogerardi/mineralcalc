@@ -51,6 +51,36 @@ for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet
     `${vp.name}: pooling reads options and well cost from pasted order text`);
   const hvs = await page.textContent('#hvsSummary');
   check(/Holding|Selling/.test(hvs), `${vp.name}: hold-vs-sell comparison renders`);
+
+  // Lease, sell or hold tabs: one tool shows at a time, clicks and arrow keys switch, charts fit their tab
+  const shown = () => page.evaluate(() => ['bonus', 'pooling', 'sell'].filter(id => !document.getElementById(id).hidden));
+  check(JSON.stringify(await shown()) === '["bonus"]', `${vp.name}: only the lease bonus tool shows at first`);
+  await page.click('#tab-pooling');
+  const chartFit = sel => page.evaluate(s => {
+    const el = document.querySelector(s), svg = el && el.querySelector('svg');
+    return !!svg && Math.abs(+svg.getAttribute('viewBox').split(' ')[2] - Math.max(320, el.clientWidth)) < 2;
+  }, sel);
+  check(JSON.stringify(await shown()) === '["pooling"]' && await chartFit('#poolChart'),
+    `${vp.name}: the Pooling tab shows its tool with the chart drawn to fit`);
+  await page.focus('#tab-pooling');
+  await page.keyboard.press('ArrowRight');
+  check(JSON.stringify(await shown()) === '["sell"]' && await page.evaluate(() => document.activeElement.id) === 'tab-sell'
+    && await page.getAttribute('#tab-sell', 'aria-selected') === 'true' && await chartFit('#hvsChart'),
+    `${vp.name}: the arrow key moves to the Offer to buy tab and draws its chart`);
+  await page.click('#hvsTableBtn');
+  check(await page.locator('#hvsTableWrap:not([hidden]) tbody tr').count() > 0, `${vp.name}: hold-vs-sell table opens on request`);
+  await page.addScriptTag({ content: AXE });
+  for (const tab of ['pooling', 'sell']) {
+    await page.click('#tab-' + tab);
+    const v = await page.evaluate(() => axe.run(document.getElementById('decisions'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })
+      .then(r => r.violations.map(x => `${x.id} (${x.nodes.length})`)));
+    check(v.length === 0, `${vp.name}: the ${tab} tab has no accessibility violations${v.length ? ' — ' + v.join(', ') : ''}`);
+  }
+  await page.click('#tab-bonus');
+  await page.goto(BASE + '/index.html#sell', { waitUntil: 'networkidle' });
+  check(JSON.stringify(await shown()) === '["sell"]', `${vp.name}: a #sell link opens the Offer to buy tab`);
+  await page.goto(BASE + '/index.html', { waitUntil: 'networkidle' });
+  await page.evaluate(() => localStorage.removeItem('mc_choice'));
   const monthly = await page.textContent('#r-monthly');
   check(/^\$\d/.test(monthly.trim()), `${vp.name}: calculator shows a monthly royalty (${monthly.trim()})`);
 

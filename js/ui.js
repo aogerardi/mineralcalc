@@ -718,6 +718,71 @@ function toggleDeclineTable() {
   btn.textContent = declineTableVisible ? 'Hide the table' : 'Show the table';
   btn.setAttribute('aria-expanded', String(declineTableVisible));
 }
+function toggleHvsTable() {
+  const btn = $('hvsTableBtn'), wrap = $('hvsTableWrap');
+  if (!btn || !wrap) return;
+  const open = wrap.hidden;
+  wrap.hidden = !open;
+  btn.textContent = open ? 'Hide the table' : 'Show the table';
+  btn.setAttribute('aria-expanded', String(open));
+}
+
+/* ===== LEASE, SELL OR HOLD: ONE TOOL AT A TIME =====
+   The bonus, pooling and offer tools sit in tabs, so a visitor scrolls past one
+   tool instead of three. #bonus, #pooling and #sell still work as links: the
+   hash opens its tab. The last tab used is remembered in this browser. */
+const CHOICES = ['bonus', 'pooling', 'sell'];
+const CHOICE_KEY = 'mc_choice';
+function showChoice(name, opts = {}) {
+  if (!CHOICES.includes(name)) return;
+  CHOICES.forEach(c => {
+    const tab = $('tab-' + c), panel = $(c);
+    if (!tab || !panel) return;
+    const on = c === name;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    panel.hidden = !on;
+  });
+  if (opts.focus) $('tab-' + name).focus();
+  // The charts size themselves to their container, so draw them once it's visible
+  if (name !== 'bonus' && validate()) {
+    if (name === 'pooling') updatePooling(); else updateSell(runCalc());
+  }
+  if (opts.remember !== false) { try { localStorage.setItem(CHOICE_KEY, name); } catch {} }
+  if (opts.scroll) {
+    const tabs = document.querySelector('.choice-tabs');
+    if (tabs) setTimeout(() => tabs.scrollIntoView({ behavior: SCROLL_B, block: 'start' }), 60);
+  }
+}
+const choiceFromHash = () => {
+  const h = window.location.hash.slice(1);
+  return h === 'holdVsSell' ? 'sell' : CHOICES.includes(h) ? h : null;
+};
+function initChoiceTabs() {
+  const list = document.querySelector('.choice-tabs');
+  if (!list) return;
+  list.addEventListener('click', e => {
+    const tab = e.target.closest('.choice-tab');
+    if (tab) showChoice(tab.id.slice(4));
+  });
+  // Arrow keys move between tabs, as screen reader users expect of a tab list
+  list.addEventListener('keydown', e => {
+    const i = CHOICES.indexOf((document.activeElement.id || '').slice(4));
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: CHOICES.length - 1 }[e.key];
+    if (i < 0 || to === undefined) return;
+    e.preventDefault();
+    showChoice(CHOICES[(to + CHOICES.length) % CHOICES.length], { focus: true });
+  });
+  const linked = choiceFromHash();
+  let saved = null;
+  try { saved = localStorage.getItem(CHOICE_KEY); } catch {}
+  if (linked) showChoice(linked, { scroll: true, remember: false });
+  else if (CHOICES.includes(saved) && saved !== 'bonus') showChoice(saved, { remember: false });
+  window.addEventListener('hashchange', () => {
+    const c = choiceFromHash();
+    if (c) showChoice(c, { scroll: true });
+  });
+}
 
 /* ===== LEASE BONUS CALCULATOR ===== */
 function updateBonus(r) {
@@ -3190,6 +3255,7 @@ document.addEventListener('DOMContentLoaded', () => {
     showView(hash, false);
     history.replaceState({ view: hash }, '', window.location.href);
   }
+  initChoiceTabs();
   // Lease analyzer: drag-and-drop onto the drop zone
   const drop = $('lease-drop');
   if (drop) {

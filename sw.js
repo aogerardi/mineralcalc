@@ -6,7 +6,7 @@
    (Cache-first would be faster but can keep showing an old version after an
    update.) Pages and data a visitor has opened are saved as they load; the core
    files are saved at install. Changing VERSION drops the old saved copies. */
-const VERSION = 'mc-2026-12-09';
+const VERSION = 'mc-2026-12-09-2';
 const CORE = ['./', 'index.html', 'css/mineralcalc.css', 'js/calc.js', 'js/wells.js', 'js/lease.js', 'js/pooling.js',
   'js/title.js', 'js/ui.js', 'data/prices.json', 'data/ok/index.json', 'vendor/pdf.min.js', 'vendor/pdf.worker.min.js',
   'mineralcalc_favicon.png', 'icon-192.png', 'manifest.webmanifest'];

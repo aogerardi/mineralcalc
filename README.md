@@ -80,10 +80,10 @@ Both can be run by hand (`python tools/build_occ_data.py`, `python tools/update_
 npm install          # Playwright, for the browser test
 npm test             # unit tests: engine, lease rules, well helpers
 npm run smoke        # loads the site at 1360, 768, 390 and 320 px and checks it end to end
-npm run layout       # checks which sections each page shows, in order, at those four widths
+npm run layout       # checks which sections each page shows, in order, and how tall each page is, at those four widths
 ```
 
-The engine is tested against closed-form results and numerical integration of its own curves. The analyzer is tested against sample leases in `tests/fixtures/leases/`, each written to exercise one family of real-world wording; every miss found in review becomes a new sample. The layout check compares the visible headings on every page against `tests/layout/baseline.json`, so a page that shows another page's sections, or loses one of its own, fails the build; after a deliberate change, `npm run layout:update` records the new layout. CI runs all three on every push and saves a screenshot of every page.
+The engine is tested against closed-form results and numerical integration of its own curves. The analyzer is tested against sample leases in `tests/fixtures/leases/`, each written to exercise one family of real-world wording; every miss found in review becomes a new sample. The layout check compares the visible headings on every page against `tests/layout/baseline.json`, so a page that shows another page's sections, or loses one of its own, fails the build. It also holds every page to a height budget in `tests/layout/heights.json`, so the pages can't quietly grow back into a long scroll. After a deliberate change, `npm run layout:update` records the new layout and budgets. CI runs all three on every push and saves a screenshot of every page.
 
 ## Limitations
 
