@@ -322,7 +322,7 @@
         <div class="label-row">
           First-year decline
           <div class="tip-wrap"><span class="tip-icon">?</span>
-            <div class="tip-box">Annual rate at which production decreases. Shale wells decline 40–70% in Year 1, then flatten to 10–25%/yr. Use the calculator tabs below or enter manually.<a class="tip-link" href="#" onclick="return goToGlossary('acc-decline')">How does decline work? →</a></div>
+            <div class="tip-box">Annual rate at which production decreases. Horizontal wells in Oklahoma's SCOOP and STACK commonly lose 65–75% of their rate in year 1, then flatten. Use the calculator tabs below or enter manually.<a class="tip-link" href="#" onclick="return goToGlossary('acc-decline')">How does decline work? →</a></div>
           </div>
         </div>
         <div class="dcalc-tabs">
@@ -356,7 +356,7 @@
           </div>
           <div class="dcalc-result" id="dcalcResult"></div>
           <div id="dcalcTableWrap"></div>
-          <div class="dcalc-note">Decline rates for Oklahoma SCOOP/STACK horizontal wells typically range from 40–70% in Year 1, flattening to 15–25% in later years. This calculator uses exponential decline — actual wells often follow hyperbolic decline in early years.</div>
+          <div class="dcalc-note">Published reviews put first-year decline for Oklahoma's STACK horizontals at about 65–75%, flattening after that. This tab fits an exponential decline between two rates; horizontal wells usually follow a hyperbolic curve early on, so treat the result as a check.</div>
         </div>
 
         <!-- TAB 3: Production History -->
@@ -1093,9 +1093,9 @@ Production Decline Curves <span class="acc-icon" aria-hidden="true">+</span>
         <p>All wells decline in production over time. This tool offers two models, selectable under the decline rate slider.</p>
         <p><strong>Exponential decline</strong>: the rate falls by a constant percentage each year, q(t) = IP × (1 − Annual Decline Rate)<sup>t</sup>. Best for older wells already on their long, flat tail.</p>
         <p><strong>Hyperbolic decline (Arps)</strong> (default): the industry-standard model for shale. Decline starts steep and flattens over time following q(t) = qi ÷ (1 + b·Di·t)<sup>1/b</sup>, where the b-factor (typically 0.8–1.4 for shale) controls how quickly decline flattens. Once the instantaneous decline flattens to your terminal rate, the model switches to exponential at that rate — the same convention used in reserve reports. Hyperbolic projects more tail production, so cumulative income and NPV run higher than exponential at the same year-1 decline.</p>
-        <p>Shale/horizontal wells in Oklahoma's SCOOP and STACK plays typically show steep early declines (40–70% Year 1) followed by a flatter "tail" phase lasting decades. The default here — 65% year-1 decline, b = 1.1, 6% terminal — is a typical Oklahoma horizontal; calibrate it to wells near you.</p>
+        <p><strong>Where the defaults come from.</strong> The default is 65% first-year decline, b = 1.1, and 6% terminal decline. Horizontal wells in Oklahoma's STACK commonly lose 65–75% of their rate in the first year (<a href="https://www.kingdomexploration.com/?page=geo-review&slug=meramec-stack" target="_blank" rel="noopener">Kingdom Exploration's Meramec review</a>), close to the 74% a study of Eagle Ford tight-oil wells found (<a href="https://link.springer.com/article/10.1007/s11053-016-9323-2" target="_blank" rel="noopener">Natural Resources Research</a>). 65% is the low end of that range, so the default leans toward more production rather than less. The 6% terminal decline matches a <a href="https://payneinstitute.mines.edu/a-study-of-terminal-decline-rates-of-oil-gas-wells/" target="_blank" rel="noopener">Payne Institute study</a> of long-lived U.S. wells, which found about 6.4% on average ten or more years after first production, and the 4–7% that reserve evaluators surveyed by SPEE assume. The b-factor of 1.1 is a middle value for shale wells, whose early decline is usually fitted with a b near or above 1; it is the least certain of the three, so check it against wells near you.</p>
         <p><strong>How volumes are computed.</strong> Every month's production is the exact integral of the decline curve over that month, and the months add up to each year. Holding the start-of-year rate flat for a whole year overstates year-1 volume by about 15% at a 25% exponential decline and by about 90% at a 70% hyperbolic decline. NPV discounts each month at its midpoint.</p>
-        <p>The Oklahoma Corporation Commission (OCC) publishes well production records at <strong>wellrecords.occ.ok.gov</strong> — use actual well history to calibrate your decline assumptions.</p>
+        <p>To calibrate, start from wells near you: the Oklahoma Corporation Commission's well records site (<strong>wellrecords.occ.ok.gov</strong>) has each well's completion report and initial test rate, and the well lookup in the calculator reads the same OCC data. Monthly production volumes are reported to the Oklahoma Tax Commission rather than the OCC.</p>
       </div></div>
     </div>
 
@@ -1104,12 +1104,12 @@ Production Decline Curves <span class="acc-icon" aria-hidden="true">+</span>
 How to Read Your Royalty Check Stub <span class="acc-icon" aria-hidden="true">+</span>
       </button>
       <div class="acc-body"><div class="acc-inner">
-        <p>Your monthly royalty check comes with a <strong>detail stub</strong> (sometimes called a revenue statement). Understanding it lets you verify you're being paid correctly.</p>
+        <p>Your monthly royalty check comes with a <strong>detail stub</strong> (sometimes called a revenue statement). Understanding it lets you verify you're being paid correctly. The <a href="#stub" onclick="openStubChecker(); return false;">check stub checker</a> on the Lease Analyzer page runs these checks for you, line by line.</p>
         <p><strong>Key line items to find:</strong></p>
-        <p>• <strong>Well name / API number</strong> — identifies which well the payment is for. Cross-reference with OCC records at wellrecords.occ.ok.gov to verify it's actually producing.<br>
+        <p>• <strong>Well name / API number</strong> — identifies which well the payment is for. Look it up in the OCC's well records (wellrecords.occ.ok.gov) to confirm where it is and when it was completed.<br>
         • <strong>Decimal interest</strong> — your precise ownership fraction. Should match your division order. Calculate independently: (NMA ÷ Gross Acres) × Royalty Rate. Any discrepancy means you may be underpaid.<br>
         • <strong>Gross production / Gross value</strong> — total production from the well and its price. Divide your payment by this to back-calculate your implied decimal and compare.<br>
-        • <strong>Deductions</strong> — any post-production costs deducted before your royalty is calculated. Check against your lease language. "At the wellhead" leases should have none.<br>
+        • <strong>Deductions</strong> — any post-production costs deducted before your royalty is calculated. Check against your lease language: a lease with cost-free royalty language should show none, while a lease that values royalty "at the well" often allows some.<br>
         • <strong>Severance tax</strong> — should match the applicable state rate (Oklahoma: 5% for the well's first 36 months, 7% after). Operators sometimes apply the wrong rate.<br>
         • <strong>Interest code / Product code</strong> — identifies oil (01), gas (04), or NGLs (05). Separate payment lines for each product stream.</p>
         <p>If your calculated decimal doesn't match what's on the stub, contact the operator's revenue accounting department in writing and request a corrected division order. You may be entitled to back-pay.</p>
