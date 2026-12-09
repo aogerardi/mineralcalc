@@ -86,6 +86,22 @@ for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet
     }
   }
 
+  // Exchange demo: market renders, a sell-in offer comes back, tract wells expand, page passes the audit
+  await page.goto(BASE + '/exchange/?nma=40&roy=.25&sec=18&twp=10&ns=N&rng=5&ew=W&county=grady.json#sell', { waitUntil: 'networkidle' });
+  check(await page.locator('#mkt tr').count() === 5, `${vp.name}: Exchange lists 5 pools`);
+  await page.click('#sell-form button[type=submit]');
+  check(/cash offer[\s\S]*\$\d/i.test(await page.innerText('#sell-out')), `${vp.name}: Exchange returns a sell-in offer`);
+  await page.click('#tracts .t-toggle');
+  check(await page.locator('#tracts tr.wells:not([hidden]) tbody tr').count() > 0, `${vp.name}: Exchange tract shows its sample wells`);
+  {
+    const w = await page.evaluate(() => document.documentElement.scrollWidth);
+    check(w <= vp.width, `${vp.name} Exchange: page fits the screen (${w}px ≤ ${vp.width}px)`);
+    await page.addScriptTag({ content: AXE });
+    const v = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } })
+      .then(r => r.violations.map(x => `${x.id} (${x.nodes.length})`)));
+    check(v.length === 0, `${vp.name} Exchange: no accessibility violations${v.length ? ' — ' + v.join(', ') : ''}`);
+  }
+
   check(errors.length === 0, `${vp.name}: no console errors${errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''}`);
   await ctx.close();
 }

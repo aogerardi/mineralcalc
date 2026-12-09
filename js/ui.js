@@ -493,6 +493,17 @@ function updateSell(r) {
   else verdict = `The offer is <b>${pctBuyer}% of what a buyer can justify</b> on these assumptions and ${pctOwner}% of the value to you. Ask the buyer which production, price and discount rate they used; a counteroffer near ${fmt(v.perNMA.buyer)}/NMA is supportable on these numbers.`;
   $('sellVerdict').innerHTML = verdict;
   renderHoldVsSell(v.offer);
+  const xls = document.querySelectorAll('#exchangeLink, [data-exchange-sell]');
+  if (xls.length) {
+    const q = new URLSearchParams({ nma: S.nma, roy: String(S.royaltyRate).replace(/^0(?=\.)/, '') });
+    const t = lastTownship && lastTownship.parsed;
+    const m = t && /^(\d{2})-(\d{2})([NS])-(\d{2})([EW])$/.exec($('wellLookupInput') && parseSTR($('wellLookupInput').value) ? parseSTR($('wellLookupInput').value).key : '');
+    if (m) {
+      q.set('sec', +m[1]); q.set('twp', +m[2]); q.set('ns', m[3]); q.set('rng', +m[4]); q.set('ew', m[5]);
+      if ($('wellLookupCounty').value) q.set('county', $('wellLookupCounty').value);
+    }
+    xls.forEach(a => { a.href = 'exchange/?' + q.toString() + '#sell'; });
+  }
 }
 
 /* ===== TABLE / CHART TOGGLES ===== */

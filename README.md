@@ -16,6 +16,7 @@ When a landman calls with a lease offer, most mineral owners have no quick way t
 | **Planned wells** | Add wells that come online in later years, or add a section's pending permits in one click. Each well gets its own 36-month Oklahoma tax tier. |
 | **Lease Analyzer** | Reads a lease PDF on the device (pdf.js, with tesseract.js OCR for scanned county records), extracts the royalty, term, acreage and legal description, reviews ten clauses that most often cost owners money, and drafts a sample rider with the changes to ask for. |
 | **Lease, sell or hold** | Compares a lease bonus with the royalty it trades away, and a cash offer for the minerals with what the minerals are worth to the owner (and, optionally, what a buyer can justify). A year-by-year chart shows holding against selling and investing the cash at an adjustable return, and the year holding pulls ahead. |
+| **Exchange (concept)** | A demo of trading mineral interests like stocks: pooled royalty units, single tracts at a wider spread, a sell-in offer and a paper portfolio. It runs entirely on invented sample data, built by `tools/build_exchange_demo.py`, so nothing on it describes real minerals. |
 | **Check verifier** | Works back from a royalty check to the decimal it implies and compares it with the lease terms. |
 | **Reports** | Shareable links, browser-saved scenarios, and one- or two-page PDF reports. |
 

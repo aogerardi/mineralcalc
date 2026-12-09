@@ -113,6 +113,7 @@
     <li><a href="#decisions" onclick="showView('main')">Lease or sell</a></li>
     <li><a href="#analyzer" id="nav-analyzer" onclick="showView('analyzer'); return false;">Lease Analyzer</a></li>
     <li><a href="#education" id="nav-edu" onclick="showView('education'); return false;">Methodology</a></li>
+    <li><a href="exchange/" id="nav-exchange">Exchange <span class="nav-tag">Concept</span></a></li>
     <li><a href="#how" id="nav-how" onclick="showView('how'); return false;">How it's built</a></li>
   </ul>
   <button class="nav-toggle" onclick="toggleNav()" aria-label="Menu" aria-controls="navLinks" aria-expanded="false">☰</button>
@@ -793,6 +794,7 @@
         <div class="bonus-row"><span>Royalty over 40 years, not discounted</span><span id="s-undisc">—</span></div>
       </div>
       <div class="bonus-verdict" id="sellVerdict">Enter an offer to compare it.</div>
+      <p class="exchange-link"><a id="exchangeLink" href="exchange/#sell">See a simulated offer on the Exchange concept</a> <span>A prototype of trading minerals like stocks. Nothing there is for sale.</span></p>
     </div>
   </div>
 
@@ -835,6 +837,41 @@
     <p class="hvs-note">A sale of minerals is usually taxed as a capital gain and royalties as ordinary income, so after-tax results can differ. The "still worth" line values the royalty left after that year at your <span id="hvsOwnerRate">10</span>% discount rate.</p>
   </div>
 </div>
+</section>
+
+<!-- ===== EXCHANGE (concept demo on sample data) ===== -->
+<section class="exchange-band" id="exchange" aria-labelledby="exchangeTitle">
+  <div class="exchange-band-inner">
+    <div class="exchange-copy">
+      <h2 id="exchangeTitle">MineralCalc Exchange <span class="nav-tag">Concept</span></h2>
+      <p class="exchange-lede">Selling minerals today takes a landman, a title run and weeks of closing. The Exchange is a prototype of another way: tracts are title-checked once, pooled by play, and split into units that trade in seconds, with every tract in a pool open to inspection.</p>
+      <p class="exchange-fine">Everything on the Exchange is invented sample data: the pools, tracts, wells, prices and offers. Nothing there is for sale, and no orders are placed.</p>
+      <div class="exchange-actions">
+        <a class="btn-cta" href="exchange/">Open the Exchange</a>
+        <a class="btn-ghost" href="exchange/#sell" data-exchange-sell>Get a simulated offer for your minerals</a>
+      </div>
+    </div>
+    <svg class="exchange-art" viewBox="0 0 400 250" role="img" aria-label="Three title-checked tracts combine into one pool, which is split into units that trade.">
+      <g class="ex-tract"><rect x="8" y="10" width="56" height="56"/><path d="M36 10v56M8 38h56"/><rect class="ex-own" x="8" y="10" width="28" height="28"/></g>
+      <g class="ex-tract"><rect x="8" y="87" width="56" height="56"/><path d="M36 87v56M8 115h56"/><rect class="ex-own" x="36" y="115" width="28" height="14"/></g>
+      <g class="ex-tract"><rect x="8" y="164" width="56" height="56"/><path d="M36 164v56M8 192h56"/><rect class="ex-own" x="36" y="164" width="28" height="28"/></g>
+      <path class="ex-flow" d="M64 38C112 38 116 115 160 115M64 115H160M64 192C112 192 116 115 160 115"/>
+      <rect class="ex-pool" x="160" y="75" width="104" height="80"/>
+      <rect class="ex-own" x="172" y="88" width="80" height="14"/>
+      <rect class="ex-own" x="172" y="108" width="56" height="14" opacity="0.8"/>
+      <rect class="ex-own" x="172" y="128" width="72" height="14" opacity="0.65"/>
+      <path class="ex-flow" d="M264 115H296"/>
+      <g class="ex-units">
+        <rect x="300" y="79" width="12" height="12"/><rect x="318" y="79" width="12" height="12"/><rect x="336" y="79" width="12" height="12" class="ex-hot"/><rect x="354" y="79" width="12" height="12"/>
+        <rect x="300" y="97" width="12" height="12"/><rect x="318" y="97" width="12" height="12" class="ex-hot"/><rect x="336" y="97" width="12" height="12"/><rect x="354" y="97" width="12" height="12"/>
+        <rect x="300" y="115" width="12" height="12"/><rect x="318" y="115" width="12" height="12"/><rect x="336" y="115" width="12" height="12"/><rect x="354" y="115" width="12" height="12" class="ex-hot"/>
+        <rect x="300" y="133" width="12" height="12" class="ex-hot"/><rect x="318" y="133" width="12" height="12"/><rect x="336" y="133" width="12" height="12"/><rect x="354" y="133" width="12" height="12"/>
+      </g>
+      <text class="ex-label" x="212" y="178">Pooled by play</text>
+      <text class="ex-label" x="333" y="168">Units that trade</text>
+      <text class="ex-label ex-label-start" x="8" y="244">Title-checked tracts</text>
+    </svg>
+  </div>
 </section>
 
 <!-- ===== FAQ ===== -->

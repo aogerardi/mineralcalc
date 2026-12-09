@@ -1138,6 +1138,13 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 .dcalc-tab { color: var(--muted); }
 #b-combined { color: var(--brass-strong) !important; }
 
+/* Exchange concept link */
+.nav-tag { font-size: 0.68rem; font-weight: 500; color: var(--brass-hi); border: 1px solid rgba(214,190,143,0.5); padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+.exchange-link { margin-top: 16px; display: grid; gap: 2px; font-size: 0.88rem; }
+.exchange-link a { color: var(--amber-text); font-weight: 600; text-underline-offset: 3px; }
+.exchange-link span { color: var(--dim); font-size: 0.8rem; }
+@media (max-width: 1180px) and (min-width: 921px) { .nav-links { gap: 18px; } .nav-links a { font-size: 0.86rem; } .navbar { padding: 0 28px; } }
+
 /* ----- Sell or hold: optional buyer estimate ----- */
 .check-row { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--ink); }
 .check-row input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--nav-bg); flex-shrink: 0; }
@@ -1174,3 +1181,40 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 .ic-item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .ic-item .ic-key { margin-right: 0; }
 @media (max-width: 480px) { .ic-item { white-space: normal; } }
+
+/* ----- Exchange: its own feature on the home page ----- */
+.exchange-band {
+  padding: 96px 48px;
+  background:
+    linear-gradient(rgba(29,60,43,0.95), rgba(29,60,43,0.95)),
+    repeating-linear-gradient(0deg, transparent 0 63px, rgba(196,168,120,0.07) 63px 64px),
+    repeating-linear-gradient(90deg, transparent 0 63px, rgba(196,168,120,0.07) 63px 64px),
+    var(--nav-bg);
+}
+.exchange-band-inner { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 72px; align-items: center; }
+.exchange-band h2 { color: #F7F3EC; font-size: clamp(1.9rem, 3.2vw, 2.6rem); line-height: 1.15; margin-bottom: 20px; }
+.exchange-band h2 .nav-tag { font-family: 'Inter', sans-serif; font-size: 0.78rem; padding: 2px 7px; margin-left: 10px; vertical-align: middle; letter-spacing: 0; }
+.exchange-lede { color: var(--mist); font-size: 1.05rem; line-height: 1.7; max-width: 36em; margin-bottom: 14px; }
+.exchange-fine { color: var(--mist-dim); font-size: 0.88rem; line-height: 1.6; max-width: 40em; margin-bottom: 28px; }
+.exchange-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.exchange-art { width: 100%; max-width: 420px; height: auto; justify-self: end; overflow: visible; }
+.ex-tract rect:first-child { fill: rgba(196,168,120,0.09); stroke: var(--amber-light); stroke-width: 1.6; }
+.ex-tract path { stroke: rgba(196,168,120,0.45); stroke-width: 1; fill: none; }
+.ex-own { fill: var(--amber-light); }
+.ex-flow { fill: none; stroke: rgba(196,168,120,0.5); stroke-width: 1.4; stroke-dasharray: 3 4; }
+.ex-pool { fill: rgba(196,168,120,0.1); stroke: var(--amber-light); stroke-width: 2; }
+.ex-units rect { fill: rgba(196,168,120,0.28); }
+.ex-units rect.ex-hot { fill: var(--brass-hi); }
+.ex-label { fill: rgba(247,243,236,0.7); font: 500 12px 'Inter', sans-serif; text-anchor: middle; }
+.ex-label-start { text-anchor: start; }
+@media (max-width: 920px) {
+  .exchange-band { padding: 64px 24px; }
+  .exchange-band-inner { grid-template-columns: 1fr; gap: 40px; }
+  .exchange-art { justify-self: start; max-width: 340px; }
+}
+@media (max-width: 480px) {
+  .exchange-band { padding: 56px 18px; }
+  .exchange-actions a { width: 100%; justify-content: center; text-align: center; }
+}
+@media print { .exchange-band { display: none !important; } }
+@media (max-width: 480px) { .exchange-band h2 .nav-tag { display: table; margin: 10px 0 0; } }
