@@ -3175,6 +3175,10 @@ document.addEventListener('DOMContentLoaded', () => {
     syncStubExpected();
   }
   if (!fromURL) loadDefaultPrices();
+  // Offline support (sw.js): network first, so online visitors always get the current version
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
   // Decline table starts collapsed
   const dsb = $('declineSectionBody');
   if (dsb) dsb.style.maxHeight = '0';

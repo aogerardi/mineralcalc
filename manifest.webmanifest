@@ -1,0 +1,14 @@
+{
+  "name": "MineralCalc",
+  "short_name": "MineralCalc",
+  "description": "Oil and gas royalty calculator, lease analyzer and Oklahoma well lookup for mineral owners.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F3EC",
+  "theme_color": "#1D3C2B",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

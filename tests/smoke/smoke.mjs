@@ -128,6 +128,26 @@ for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet
   check(errors.length === 0, `${vp.name}: no console errors${errors.length ? ' — ' + errors.slice(0, 3).join(' | ') : ''}`);
   await ctx.close();
 }
+// Offline: after one visit, the calculator and the Lease Analyzer work with no connection (sw.js)
+{
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(BASE + '/index.html', { waitUntil: 'networkidle' });
+  const controlled = await page.evaluate(() => Promise.race([
+    navigator.serviceWorker.ready.then(() => navigator.serviceWorker.controller ? true
+      : new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', () => r(true)))),
+    new Promise(r => setTimeout(() => r(false), 10000)),
+  ]));
+  check(controlled, 'offline: the service worker installs and takes control');
+  await ctx.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(800);
+  check(/^\$\d/.test(((await page.textContent('#r-monthly')) || '').trim()), 'offline: the calculator opens and calculates with no connection');
+  await page.evaluate(t => { showView('analyzer'); document.getElementById('leasePasteText').value = t; analyzePastedLease(); }, LEASE);
+  check(await page.locator('#leaseFindings > *').count() >= 8, 'offline: the Lease Analyzer still reads a pasted lease');
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 if (failures.length) { console.error(`\n${failures.length} check(s) failed`); process.exit(1); }
