@@ -32,6 +32,13 @@ for (const vp of [{ name: 'desktop', width: 1360, height: 900 }, { name: 'tablet
   await page.goto(BASE + '/index.html', { waitUntil: 'networkidle' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'networkidle' });
+  // Chain of title: the example works out to exact shares, and Use puts an owner's NMA into the calculator
+  await page.evaluate(() => { resetTitleChain(); toggleTitleTool(); });
+  const titleRows = await page.locator('#titleOut tbody tr').count();
+  await page.evaluate(() => useTitleNMA(20));
+  check(titleRows === 4 && await page.inputValue('#nma') === '20', `${vp.name}: chain of title lists 4 owners and sends 20 NMA to the calculator`);
+  await page.evaluate(() => { toggleTitleTool(); S.nma = 80; document.getElementById('nma').value = 80; update(); });
+
   // Pooling order: options are valued, and pasted order text fills them in
   check(await page.locator('#poolBody tr').count() === 4, `${vp.name}: pooling compares 3 royalty options and participating`);
   check(/worth the most/.test(await page.textContent('#poolVerdict')), `${vp.name}: pooling names the option worth the most`);

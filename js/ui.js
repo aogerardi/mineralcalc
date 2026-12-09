@@ -109,6 +109,7 @@ function update() {
   announceResults(r);
   if ($('cvBody').classList.contains('open')) runCheckVerifier();
   syncStubExpected();
+  updateTitle();
   saveScenario();
 }
 
@@ -2014,6 +2015,82 @@ function copyStubLetter(btn) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => {});
 }
 
+/* ===== CHAIN OF TITLE =====
+   Works out each current owner's net mineral acres from a chain of deeds and
+   inheritances (js/title.js keeps the fractions exact). "Use" puts an owner's
+   NMA into the calculator. Saved on its own, separate from the scenario. */
+const TITLE_EXAMPLE = () => ({ acres: 160, start: { name: 'Grandfather', share: '1' }, events: [
+  { type: 'convey', from: 'Grandfather', to: 'Neighbor', frac: '1/2', of: 'whole' },
+  { type: 'heirs', from: 'Grandfather', heirs: 'Mother, Uncle', shares: '' },
+  { type: 'heirs', from: 'Mother', heirs: 'You, Sister', shares: '' },
+] });
+let titleChain = TITLE_EXAMPLE();
+try { const t = JSON.parse(localStorage.getItem('mc_title')); if (t && Array.isArray(t.events) && t.start) titleChain = t; } catch {}
+const saveTitle = () => { try { localStorage.setItem('mc_title', JSON.stringify(titleChain)); } catch {} };
+
+function toggleTitleTool() {
+  const el = $('titlePanel');
+  const open = el.classList.toggle('open');
+  $('titleArrow').textContent = open ? '▴' : '▾';
+  document.querySelector('[aria-controls="titlePanel"]').setAttribute('aria-expanded', String(open));
+  if (open) { renderTitleSteps(); updateTitle(); }
+}
+function renderTitleSteps() {
+  $('titleAcres').value = titleChain.acres;
+  $('titleStartName').value = titleChain.start.name;
+  $('titleStartShare').value = titleChain.start.share;
+  $('titleSteps').innerHTML = titleChain.events.map((e, i) => {
+    const n = i + 1, from = `<input type="text" class="ts-from" list="titleNames" value="${esc(e.from || '')}" aria-label="Step ${n}: from" autocomplete="off">`;
+    const del = `<button type="button" class="pool-del ts-del" aria-label="Remove step ${n}">Remove</button>`;
+    if (e.type === 'heirs') return `<li class="ts" data-i="${i}"><span class="ts-kind">Inheritance</span>
+      <div class="ts-row">${from}<span class="ts-word">left everything to</span>
+        <input type="text" class="ts-heirs" value="${esc(e.heirs || '')}" placeholder="Names, separated by commas" aria-label="Step ${n}: heirs" autocomplete="off"></div>
+      <div class="ts-row"><span class="ts-word">in shares of</span>
+        <input type="text" class="ts-shares" value="${esc(e.shares || '')}" placeholder="equal, or e.g. 1/2, 1/4, 1/4" aria-label="Step ${n}: heirs' shares" autocomplete="off">${del}</div></li>`;
+    return `<li class="ts" data-i="${i}"><span class="ts-kind">Deed</span>
+      <div class="ts-row">${from}<span class="ts-word">conveyed</span>
+        <input type="text" class="ts-frac" value="${esc(e.frac || '')}" placeholder="1/2" inputmode="decimal" aria-label="Step ${n}: fraction conveyed" autocomplete="off">
+        <select class="ts-of" aria-label="Step ${n}: fraction of what"><option value="interest"${e.of !== 'whole' ? ' selected' : ''}>of their interest</option><option value="whole"${e.of === 'whole' ? ' selected' : ''}>of the minerals</option></select></div>
+      <div class="ts-row"><span class="ts-word">to</span>
+        <input type="text" class="ts-to" value="${esc(e.to || '')}" aria-label="Step ${n}: grantee" autocomplete="off">${del}</div></li>`;
+  }).join('');
+}
+function addTitleStep(type) {
+  const names = MCTitle.runChain(titleChain).owners.map(o => o.name);
+  titleChain = { ...titleChain, events: [...titleChain.events, type === 'heirs'
+    ? { type, from: names[0] || '', heirs: '', shares: '' }
+    : { type: 'convey', from: names[0] || '', to: '', frac: '1/2', of: 'interest' }] };
+  renderTitleSteps(); updateTitle(); saveTitle();
+  const rows = document.querySelectorAll('#titleSteps .ts');
+  if (rows.length) rows[rows.length - 1].querySelector(type === 'heirs' ? '.ts-heirs' : '.ts-to').focus();
+}
+function resetTitleChain() { titleChain = TITLE_EXAMPLE(); renderTitleSteps(); updateTitle(); saveTitle(); }
+function useTitleNMA(nma) {
+  const v = +nma.toFixed(4);
+  S.nma = v; $('nma').value = v; suppressSave = false;
+  update();
+  $('nma').focus();
+}
+function updateTitle() {
+  const out = $('titleOut');
+  if (!out || !$('titlePanel').classList.contains('open')) return;
+  const r = MCTitle.runChain(titleChain);
+  const names = new Set([r.start.name]);
+  titleChain.events.forEach(e => { [e.from, e.to].forEach(x => x && names.add(x.trim())); MCTitle.splitNames(e.heirs).forEach(x => names.add(x)); });
+  $('titleNames').innerHTML = [...names].filter(Boolean).map(n => `<option value="${esc(n)}"></option>`).join('');
+  const unit = S.grossAcres > 0 ? S.grossAcres : 640;
+  const rows = r.owners.map(o => {
+    const dec = (o.nma / unit) * S.royaltyRate;
+    return `<tr><th scope="row" class="row-hdr">${esc(o.name)}</th><td>${o.share.toString()}</td><td>${(+o.nma.toFixed(4)).toLocaleString('en-US')}</td><td class="title-dec">${fmtD(dec, 8)}</td>
+      <td><button type="button" class="btn-tbl-toggle" onclick="useTitleNMA(${o.nma})" aria-label="Use ${esc(o.name)}'s ${(+o.nma.toFixed(4))} net mineral acres in the calculator">Use</button></td></tr>`;
+  }).join('');
+  out.innerHTML = (r.warnings.length ? `<ul class="title-warn">${r.warnings.map(w => `<li>${esc(w.text)}</li>`).join('')}</ul>` : '') +
+    (r.owners.length ? `<div class="tbl-scroll" tabindex="0" role="region" aria-label="Current owners from the chain of title"><table class="title-table">
+      <thead><tr><th scope="col">Owner today</th><th scope="col">Share</th><th scope="col">NMA</th><th scope="col" class="title-dec">Decimal at ${getRoyaltyLabel().split(' ')[0]} in ${unit} ac</th><th scope="col"><span class="sr-only">Use</span></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <p class="royalty-callout-note">NMA = share × ${r.acres.toLocaleString('en-US')} acres in the tract. If only part of the tract is inside your spacing unit, use the acres inside it. Shares add up to ${r.total.toString()}${r.total.toString() === MCTitle.parseFraction(titleChain.start.share || '1')?.toString() ? ', exactly what the first owner held' : ''}.</p>` : '<p>No one holds an interest at the end of this chain.</p>');
+}
+
 /* ===== GLOSSARY DEEP-LINK ===== */
 // Respect OS-level reduced-motion for JS-driven scrolling (CSS scroll-behavior
 // doesn't govern scrollIntoView/scrollTo calls with explicit behavior)
@@ -3065,6 +3142,30 @@ document.addEventListener('DOMContentLoaded', () => {
       suppressSave = false; updatePooling(); saveScenario();
     }));
     updatePooling();
+  }
+  const tp = $('titlePanel');
+  if (tp) {
+    tp.addEventListener('input', e => {
+      const t = e.target;
+      if (t.id === 'titleAcres') titleChain = { ...titleChain, acres: parseFloat(t.value) || 0 };
+      else if (t.id === 'titleStartName') titleChain = { ...titleChain, start: { ...titleChain.start, name: t.value } };
+      else if (t.id === 'titleStartShare') titleChain = { ...titleChain, start: { ...titleChain.start, share: t.value } };
+      else {
+        const li = t.closest('.ts'); if (!li) return;
+        const i = +li.dataset.i, ev = { ...titleChain.events[i] };
+        const key = ['ts-from', 'ts-to', 'ts-frac', 'ts-of', 'ts-heirs', 'ts-shares'].find(c => t.classList.contains(c));
+        if (!key) return;
+        ev[{ 'ts-from': 'from', 'ts-to': 'to', 'ts-frac': 'frac', 'ts-of': 'of', 'ts-heirs': 'heirs', 'ts-shares': 'shares' }[key]] = t.value;
+        titleChain = { ...titleChain, events: titleChain.events.map((x, k) => k === i ? ev : x) };
+      }
+      updateTitle(); saveTitle();
+    });
+    tp.addEventListener('click', e => {
+      const del = e.target.closest('.ts-del'); if (!del) return;
+      const i = +del.closest('.ts').dataset.i;
+      titleChain = { ...titleChain, events: titleChain.events.filter((_, k) => k !== i) };
+      renderTitleSteps(); updateTitle(); saveTitle();
+    });
   }
   if ($('stubForm')) {
     $('stubForm').addEventListener('input', e => { if (e.target.id === 'stubExpected') stubExpectedTouched = true; updateStub(); });

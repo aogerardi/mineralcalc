@@ -16,6 +16,7 @@ When a landman calls with a lease offer, most mineral owners have no quick way t
 | **Planned wells** | Add wells that come online in later years, or add a section's pending permits in one click. Each well gets its own 36-month Oklahoma tax tier. |
 | **Lease Analyzer** | Reads a lease PDF on the device (pdf.js, with tesseract.js OCR for scanned county records), extracts the royalty, term, acreage and legal description, reviews ten clauses that most often cost owners money, and drafts a sample rider with the changes to ask for. |
 | **Check stub checker** | Reviews one line of a royalty check stub: whether the decimal matches the owner's interest, whether volume × price × decimal gives the gross, whether taxes match Oklahoma's 5% / 7% rates, how much deductions take (flagged when the analyzed lease is cost-free), and whether the net adds up. Writes the questions to send the operator. |
+| **Chain of title** | Works out each current owner's net mineral acres from a chain of deeds (a fraction of the grantor's interest or of the whole tract) and inheritances, in exact fractions, flags a deed that conveys more than its grantor owned, and sends an owner's NMA to the calculator. |
 | **Lease, pool, sell or hold** | Compares a lease bonus with the royalty it trades away; values each option in an Oklahoma pooling order (cash bonus and royalty tiers, or participating in the well's cost) and shows which comes out ahead as the wells do better or worse, reading the options straight from pasted order text; and compares a cash offer for the minerals with what they are worth to the owner (and, optionally, what a buyer can justify), with a year-by-year chart of holding against selling and investing the cash, before or after income taxes (capital gains on the sale, ordinary income less 15% depletion on royalties, basis, Oklahoma's capital gain deduction). |
 | **Exchange (concept)** | A demo of trading mineral interests like stocks: pooled royalty units, single tracts at a wider spread, a sell-in offer and a paper portfolio. It runs entirely on invented sample data, built by `tools/build_exchange_demo.py`, so nothing on it describes real minerals. |
 | **Check verifier** | Works back from a royalty check to the decimal it implies and compares it with the lease terms. |
@@ -36,6 +37,7 @@ js/calc.js            calculation engine (pure functions, unit-tested)
 js/lease.js           Lease Analyzer rules and rider builder (pure functions, unit-tested)
 js/wells.js           section-township-range parsing, township layout, permit grouping
 js/pooling.js         reads election options and well cost from pooling-order text (unit-tested)
+js/title.js           chain-of-title math in exact fractions (unit-tested)
 js/ui.js              page logic
 data/ok/              Oklahoma well data, one file per county + index.json
 data/prices.json      30-day WTI and Henry Hub averages

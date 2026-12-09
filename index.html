@@ -159,7 +159,7 @@
   </div>
 
   <div id="restoreNote" style="display:none; align-items:center; gap:10px; background:var(--amber-dim); border:1px solid var(--amber-border); border-left:3px solid var(--amber); padding:8px 12px; margin-bottom:18px; font-size:0.78rem; color:var(--muted); font-family:'Inter',sans-serif;" role="status">
-    <span>Restored your last inputs from this browser. <button onclick="resetDefaults()" style="background:none;border:none;color:var(--amber-text);font-weight:600;cursor:pointer;font-size:0.78rem;font-family:'Inter',sans-serif;padding:0;text-decoration:underline;">Reset</button> to start fresh.</span>
+    <span>Restored your last inputs from this browser. <button onclick="resetDefaults()" style="background:none;border:none;color:var(--amber-text-hover);font-weight:600;cursor:pointer;font-size:0.78rem;font-family:'Inter',sans-serif;padding:0;text-decoration:underline;">Reset</button> to start fresh.</span>
     <button onclick="dismissRestoreNote()" aria-label="Dismiss" style="margin-left:auto;background:none;border:none;color:var(--dim);cursor:pointer;font-size:0.9rem;padding:0 2px;">✕</button>
   </div>
 
@@ -198,6 +198,25 @@
         </div>
         <input type="number" id="nma" value="80" min="0.001" step="0.01">
         <div class="err-msg" id="e-nma">NMA must be &gt; 0 and ≤ gross acres.</div>
+        <button class="royalty-callout-toggle" type="button" onclick="toggleTitleTool()" aria-expanded="false" aria-controls="titlePanel">
+          Work out your NMA from your deeds <span id="titleArrow" aria-hidden="true">▾</span>
+        </button>
+        <div class="royalty-callout title-tool" id="titlePanel">
+          <p>Follow the minerals from an owner you know through each deed and inheritance to today. Fractions stay exact, the way a title examiner works them. The example shows the idea; replace it with your own chain.</p>
+          <div class="title-start">
+            <div><label for="titleAcres">Acres in the tract</label><input type="number" id="titleAcres" min="0.01" step="any"></div>
+            <div><label for="titleStartName">Owner at the start</label><input type="text" id="titleStartName" autocomplete="off"></div>
+            <div><label for="titleStartShare">Share of the minerals they owned</label><input type="text" id="titleStartShare" inputmode="decimal" autocomplete="off"></div>
+          </div>
+          <ol class="title-steps" id="titleSteps"></ol>
+          <div class="title-add">
+            <button type="button" class="link-btn" onclick="addTitleStep('convey')">Add a deed</button>
+            <button type="button" class="link-btn" onclick="addTitleStep('heirs')">Add an inheritance</button>
+            <button type="button" class="link-btn" onclick="resetTitleChain()">Start over with the example</button>
+          </div>
+          <datalist id="titleNames"></datalist>
+          <div class="title-out" id="titleOut" aria-live="polite"></div>
+        </div>
       </div>
 
       <div class="input-group">
@@ -1564,6 +1583,7 @@ present value     = Σ monthly royalty ÷ (1 + r)^((month + ½) ÷ 12)</pre>
 <script src="js/wells.js"></script>
 <script src="js/lease.js"></script>
 <script src="js/pooling.js"></script>
+<script src="js/title.js"></script>
 <script src="js/ui.js"></script>
 
 <!-- ===== PRINT MODAL ===== -->

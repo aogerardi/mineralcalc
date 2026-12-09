@@ -1303,3 +1303,28 @@ th { text-transform: none; letter-spacing: 0; font-size: 0.78rem; font-weight: 6
 .hvs-tax-inputs .stub-hint { margin: 6px 0 0; }
 .hvs-tax-wide { grid-column: 1 / -1; margin-bottom: 8px; }
 @media (max-width: 560px) { .hvs-tax-inputs { grid-template-columns: 1fr; } }
+
+/* ----- Chain of title ----- */
+.title-tool label { display: block; font-size: 0.8rem; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+.title-tool input[type="text"], .title-tool input[type="number"], .title-tool select {
+  width: 100%; min-width: 0; background: #FFFEFB; border: 1px solid var(--border-dark); color: var(--text);
+  font: 0.88rem 'Inter', sans-serif; padding: 7px 9px; border-radius: 0; outline: none;
+}
+.title-tool input:focus, .title-tool select:focus { border-color: var(--nav-bg); }
+.title-start { display: grid; grid-template-columns: 0.7fr 1fr 1fr; gap: 10px; margin: 10px 0 14px; }
+.title-steps { list-style: none; padding: 0; margin: 0; counter-reset: ts; display: grid; gap: 10px; }
+.ts { counter-increment: ts; border: 1px solid var(--rule); background: #FFFEFB; padding: 10px 12px; }
+.ts-kind { display: block; font-size: 0.74rem; font-weight: 700; color: var(--amber-text); margin-bottom: 6px; }
+.ts-kind::before { content: "Step " counter(ts) ": "; }
+.ts-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.ts-row + .ts-row { margin-top: 6px; }
+.ts-row input, .ts-row select { flex: 1 1 120px; }
+.ts-row .ts-frac { flex: 0 1 70px; }
+.ts-word { font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+.ts-del { margin-left: auto; }
+.title-add { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 12px; }
+.title-warn { margin: 0 0 10px; padding: 8px 12px 8px 28px; background: rgba(154,59,46,0.07); border-left: 3px solid #9A3B2E; font-size: 0.8rem; line-height: 1.5; color: #7A2A20; }
+.title-table { font-size: 0.82rem; }
+.title-table td { font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; white-space: nowrap; }
+@media (max-width: 480px) { .title-start { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .title-table .title-dec { display: none; } .title-table th, .title-table td { padding: 7px 8px; } }
