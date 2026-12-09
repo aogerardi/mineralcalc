@@ -1555,7 +1555,8 @@ present value     = Σ monthly royalty ÷ (1 + r)^((month + ½) ÷ 12)</pre>
 
     <section class="how-sec">
       <h2>Testing</h2>
-      <p>The calculation engine, lease rules and section parser are plain functions with no page code in them, so they run under Node's test runner. The engine is checked against closed-form results and against numerical integration of its own decline curves. The analyzer is checked against a set of sample leases, each written to exercise one family of real-world wording; every miss found in review becomes a new sample. A browser test then loads the site on a desktop, a tablet and two phone sizes and checks the layout, the menu, the calculator, the well lookup and the analyzer. Both run on every change.</p>
+      <p>The calculation engine, lease rules, pooling-order reader, chain-of-title math and section parser are plain functions with no page code in them, so they run under Node's test runner. The engine is checked against closed-form results and against numerical integration of its own decline curves. Title math uses exact fractions, so heirs' shares always add back to exactly what the first owner held. The analyzer is checked against a set of sample leases, each written to exercise one family of real-world wording; every miss found in review becomes a new sample.</p>
+      <p>A browser test then loads the site on a desktop, a tablet and two phone sizes and works through the calculator, the well lookup, the Lease Analyzer, the pooling and check stub tools and the Exchange, runs an accessibility audit against WCAG 2.1 AA, and checks that the site still works with the network switched off. A layout test records which sections every page shows at each width, so a page that shows another page's sections, or loses its own, fails the build. All of it runs on every change.</p>
     </section>
 
     <section class="how-sec how-built-with">
